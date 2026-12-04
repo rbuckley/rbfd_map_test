@@ -17,7 +17,11 @@ js/
   map.js                Pan/zoom (mouse + touch), encapsulated viewBox
   quiz.js               Explore/Quiz/Test logic, scoring, exclusions
   storage.js            localStorage persistence (graceful in-memory fallback)
+  showdown/             Street Showdown: game.js (rules), app.js (UI),
+                        store.js (persistence), streetMaps.js (answer maps)
+showdown.html           Street Showdown game page
 data/
+  showdown/             default-board.json (shipped questions)
   d1/                   District 1 (map.svg + streets.json)
   d2/                   District 2
     map.svg             Vector map (streets + park/school/water shading)
@@ -29,6 +33,30 @@ icon.svg                App icon
 
 The quiz engine is **map-agnostic** — all map-specific data lives in
 `data/<id>/`. See "Adding a district" below.
+
+## Street Showdown (team quiz game)
+
+`showdown.html` (🏆 Showdown in the map app's header) is a category × level
+quiz board for a cast/TV screen. Phase 1: teams shout answers, the host marks
+each team right/wrong.
+
+- **Play:** click a tile → clue full screen. `Space` reveals the answer and a
+  map with the answer streets highlighted. `1`–`9` marks that team right,
+  `Shift`+number wrong (press again to undo). `Esc`/`Backspace` returns to the
+  board. Click a team's score to adjust it; click a spent tile to re-open it
+  (its points are reversed). `F` toggles full screen. Level 1–5 = 100–500,
+  doubled in round 2. Daily doubles ask for a team + wager first.
+- **Edit questions:** edits save on that device. Each clue has a question,
+  answer, optional streets to highlight (checked against the maps, including
+  your street-name edits) and an editor note that never shows during play.
+  To ship edits to everyone: **⤓ Export**, commit the file as
+  `data/showdown/default-board.json`, and bump `CACHE_VERSION` in `sw.js`.
+- **Shipped questions** were derived from the map data (OpenStreetMap
+  geometry: which streets touch, cross, or dead-end). Answers are only as
+  right as that data — review them before game night.
+- **Phase 2 (phones buzzing in)** isn't built. All game rules are a pure
+  reducer in `js/showdown/game.js`, so a realtime transport only needs to feed
+  actions into `reduce()` and broadcast the state.
 
 ## Running locally
 

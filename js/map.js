@@ -187,6 +187,22 @@ export function createMapView(svg, opts = {}) {
   }
   function clearMarkers() { if (markersG) markersG.innerHTML = ''; }
 
+  // Zoom so a content-space box fills the view (with `pad` margin as a
+  // fraction of its size). Corners are rotated so this works at any angle.
+  function fitContentBox(box, pad = 0.15) {
+    const pts = [[box.x, box.y], [box.x + box.width, box.y], [box.x, box.y + box.height], [box.x + box.width, box.y + box.height]]
+      .map(([x, y]) => rotatePoint(x, y));
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    let w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    const minSide = Math.max(baseVB.w, baseVB.h) * 0.12;   // don't zoom in absurdly on one short street
+    w = Math.max(w * (1 + 2 * pad), minSide);
+    h = Math.max(h * (1 + 2 * pad), minSide);
+    const mx = (Math.max(...xs) + Math.min(...xs)) / 2, my = (Math.max(...ys) + Math.min(...ys)) / 2;
+    vb = { x: mx - w / 2, y: my - h / 2, w, h };
+    applyVB();
+    return { ...vb };
+  }
+
   applyVB();
-  return { resetView, panToStreet, rotate, getRotation, clientToContent, panToPoint, marker, clearMarkers };
+  return { resetView, panToStreet, rotate, getRotation, clientToContent, panToPoint, marker, clearMarkers, fitContentBox, rotatePoint };
 }

@@ -1,0 +1,466 @@
+// Street Showdown UI: board, clue screen, scoring and the question editor.
+// Game rules live in game.js; this file renders state and dispatches actions.
+import {
+  reduce, newGame, clueValue, findClue, isPlayable, stakeFor, maxWager, roundComplete,
+  normalizeBoard, blankCategory, blankRound, MAX_LEVEL,
+} from './game.js';
+import { loadBoard, saveBoard, clearBoard, fetchDefaultBoard, loadGame, saveGame } from './store.js';
+import { loadStreetIndex, allStreetNames, renderAnswerMaps, unknownStreets } from './streetMaps.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let board = null;
+let boardEdited = false;
+let game = null;
+let index = { districts: [], byStreet: new Map() };
+let view = 'play';            // 'play' | 'edit'
+let editRound = 0;
+let editClueId = null;
+let preview = null;           // a clue shown from the editor (not scored)
+
+// --- state plumbing ---------------------------------------------------------
+function dispatch(action) {
+  const next = reduce(game, action, board);
+  if (next === game) return;
+  game = next;
+  saveGame(game);
+  render();
+}
+
+function sanitizeGame(g) {
+  if (!g || !Array.isArray(g.teams) || !g.teams.length) return newGame();
+  if (!(g.round >= 0 && g.round < board.rounds.length)) g.round = 0;
+  if (g.current && !findClue(board, g.current.clueId)) g.current = null;
+  g.used = g.used || {}; g.log = g.log || [];
+  return g;
+}
+
+// --- rendering ----------------------------------------------------------------
+function render() {
+  document.body.classList.toggle('sd-editing', view === 'edit');
+  $('sdTitle').textContent = board.title;
+  document.title = board.title;
+  $('sdPlay').hidden = view !== 'play';
+  $('sdEdit').hidden = view !== 'edit';
+  $('sdPlayBtn').hidden = view === 'play';
+  $('sdEditBtn').hidden = view === 'edit';
+  $('sdNewGameBtn').hidden = view === 'edit';
+  renderRounds();
+  if (view === 'play') renderBoard(); else renderEditor();
+  renderScores();
+  renderClue();
+}
+
+function renderRounds() {
+  const nav = $('sdRounds');
+  const active = view === 'play' ? game.round : editRound;
+  nav.innerHTML = board.rounds.map((r, i) =>
+    `<button class="sd-round${i === active ? ' active' : ''}" data-round="${i}">${esc(r.title)}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.round;
+    if (view === 'play') dispatch({ type: 'round', round: i });
+    else { editRound = i; editClueId = null; render(); }
+  });
+}
+
+function renderBoard() {
+  const round = board.rounds[game.round];
+  const el = $('sdBoard');
+  const n = Math.max(1, round.categories.length);
+  el.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  let html = round.categories.map(c => `<div class="sd-cat">${esc(c.name)}</div>`).join('');
+  for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+    for (const c of round.categories) {
+      const clue = c.clues[lv - 1];
+      const used = game.used[clue.id];
+      const playable = isPlayable(clue);
+      const cls = used ? 'used' : playable ? '' : 'empty';
+      html += `<button class="sd-tile ${cls}" data-id="${clue.id}" ${used || !playable ? 'tabindex="-1"' : ''}>${used || !playable ? '' : clueValue(lv, game.round)}</button>`;
+    }
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('.sd-tile').forEach(t => {
+    t.onclick = () => {
+      const id = t.dataset.id;
+      if (game.used[id]) {
+        if (window.confirm('Re-open this clue? Points awarded for it will be taken back.')) dispatch({ type: 'reopen', clueId: id });
+        return;
+      }
+      dispatch({ type: 'open', clueId: id });
+    };
+  });
+  const done = $('sdRoundDone');
+  const complete = round.categories.length && roundComplete(game, board);
+  done.hidden = !complete;
+  if (complete) {
+    const nextRound = game.round + 1 < board.rounds.length;
+    done.innerHTML = `<div>${esc(round.title)} complete</div>` +
+      (nextRound ? `<button class="sd-btn primary" id="sdNextRound">Go to ${esc(board.rounds[game.round + 1].title)} →</button>` : `<div class="sd-final">${winnerLine()}</div>`);
+    if (nextRound) $('sdNextRound').onclick = () => dispatch({ type: 'round', round: game.round + 1 });
+  }
+}
+
+function winnerLine() {
+  const top = Math.max(...game.teams.map(t => t.score));
+  const winners = game.teams.filter(t => t.score === top).map(t => esc(t.name));
+  return winners.length > 1 ? `Tie: ${winners.join(' & ')}` : `${winners[0]} wins!`;
+}
+
+function renderScores() {
+  const el = $('sdScores');
+  const marks = game.current ? game.current.results : {};
+  el.innerHTML = game.teams.map((t, i) => `
+    <div class="sd-team${marks[t.id] === 1 ? ' right' : marks[t.id] === -1 ? ' wrong' : ''}" data-id="${t.id}" title="Click to adjust score">
+      <div class="sd-team-name"><kbd>${i + 1}</kbd> ${esc(t.name)}</div>
+      <div class="sd-team-score${t.score < 0 ? ' neg' : ''}">${t.score.toLocaleString()}</div>
+    </div>`).join('');
+  el.querySelectorAll('.sd-team').forEach(d => d.onclick = () => {
+    const team = game.teams.find(t => t.id === d.dataset.id);
+    const v = window.prompt(`Adjust ${team.name}'s score by (e.g. 200 or -400):`, '');
+    if (v == null || v.trim() === '' || isNaN(Number(v))) return;
+    dispatch({ type: 'adjust', teamId: team.id, delta: Number(v) });
+  });
+}
+
+// --- clue screen --------------------------------------------------------------
+function activeClue() {
+  if (preview) return { hit: findClue(board, preview.clueId), state: preview, scored: false };
+  if (game.current) return { hit: findClue(board, game.current.clueId), state: game.current, scored: true };
+  return null;
+}
+
+let shownClueKey = null;     // avoid re-rendering the maps on every score click
+function renderClue() {
+  const a = activeClue();
+  const box = $('sdClue');
+  if (!a || !a.hit) { box.hidden = true; shownClueKey = null; return; }
+  const { hit, state, scored } = a;
+  const { clue, roundIndex, category } = hit;
+  box.hidden = false;
+  box.classList.toggle('preview', !scored);
+  $('sdClueCat').textContent = category.name + (scored ? '' : ' — preview');
+  const needsWager = scored && clue.dailyDouble && state.wager == null;
+  $('sdClueVal').textContent = clue.dailyDouble && state.wager != null
+    ? `Daily Double · ${state.wager.toLocaleString()}`
+    : clueValue(clue.level, roundIndex).toLocaleString();
+
+  $('sdDD').hidden = !needsWager;
+  $('sdClueBody').hidden = needsWager;
+  $('sdReveal').hidden = needsWager;
+  $('sdJudge').hidden = needsWager || !scored;
+  if (needsWager) { renderWager(); return; }
+
+  $('sdClueQ').textContent = clue.question;
+  $('sdReveal').innerHTML = state.revealed ? 'Hide answer <kbd>Space</kbd>' : 'Reveal answer <kbd>Space</kbd>';
+  $('sdClueA').hidden = !state.revealed;
+  $('sdClueBody').classList.toggle('revealed', !!state.revealed);
+  const key = `${clue.id}:${state.revealed}`;
+  if (state.revealed && key !== shownClueKey) {
+    $('sdClueAText').textContent = clue.answer || (clue.streets || []).join(', ');
+    // Editor notes are for whoever writes the board — only previews show them, never the cast screen.
+    $('sdClueNote').hidden = scored || !clue.note;
+    $('sdClueNote').textContent = clue.note ? `Editor note: ${clue.note}` : '';
+    renderAnswerMaps($('sdClueMaps'), clue, index);
+  }
+  shownClueKey = key;
+
+  if (scored) {
+    const onlyTeam = clue.dailyDouble ? state.wagerTeam : null;
+    $('sdJudge').innerHTML = game.teams
+      .filter(t => !onlyTeam || t.id === onlyTeam)
+      .map(t => {
+        const r = state.results[t.id] || 0;
+        return `<span class="sd-judge-team"><span>${esc(t.name)}</span>
+          <button class="sd-mark right${r === 1 ? ' on' : ''}" data-team="${t.id}" data-r="1" title="Correct">✓</button>
+          <button class="sd-mark wrong${r === -1 ? ' on' : ''}" data-team="${t.id}" data-r="-1" title="Wrong">✗</button></span>`;
+      }).join('') + `<span class="sd-stake">± ${stakeFor(game, board).toLocaleString()}</span>`;
+    $('sdJudge').querySelectorAll('.sd-mark').forEach(b =>
+      b.onclick = () => dispatch({ type: 'judge', teamId: b.dataset.team, result: +b.dataset.r }));
+  }
+}
+
+function renderWager() {
+  const cur = game.current;
+  const teams = $('sdDDTeams');
+  const sel = cur.wagerTeam || game.teams[0].id;
+  teams.innerHTML = game.teams.map(t =>
+    `<button class="sd-btn${t.id === sel ? ' primary' : ''}" data-id="${t.id}">${esc(t.name)} (${t.score.toLocaleString()})</button>`).join('');
+  teams.dataset.sel = sel;
+  const updMax = () => { $('sdDDMax').textContent = `max ${maxWager(game, board, teams.dataset.sel).toLocaleString()}`; };
+  teams.querySelectorAll('button').forEach(b => b.onclick = () => {
+    teams.dataset.sel = b.dataset.id;
+    teams.querySelectorAll('button').forEach(x => x.classList.toggle('primary', x === b));
+    updMax();
+  });
+  updMax();
+  const amt = $('sdDDAmount');
+  if (!amt.value) amt.value = clueValue(findClue(board, cur.clueId).clue.level, game.round);
+  $('sdDDGo').onclick = () => {
+    dispatch({ type: 'wager', teamId: teams.dataset.sel, amount: amt.value });
+    amt.value = '';
+  };
+}
+
+function toggleReveal() {
+  if (preview) { preview.revealed = !preview.revealed; renderClue(); return; }
+  dispatch({ type: 'reveal' });
+}
+function closeClue() {
+  if (preview) { preview = null; renderClue(); return; }
+  if (game.current && findClue(board, game.current.clueId).clue.dailyDouble && game.current.wager == null) {
+    dispatch({ type: 'cancel' });
+    return;
+  }
+  dispatch({ type: 'close' });
+}
+
+$('sdReveal').onclick = toggleReveal;
+$('sdDone').onclick = closeClue;
+$('sdCancel').onclick = () => {
+  if (preview) { preview = null; renderClue(); return; }
+  dispatch({ type: 'cancel' });
+};
+
+document.addEventListener('keydown', e => {
+  if (e.target.closest?.('input, textarea, select')) return;
+  if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); return; }
+  const a = activeClue();
+  if (!a || $('sdTeams').hidden === false) return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('sdReveal').hidden) toggleReveal(); return; }
+  if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); closeClue(); return; }
+  const m = /^Digit([1-9])$/.exec(e.code);
+  if (m && a.scored && !$('sdJudge').hidden) {
+    const team = game.teams[+m[1] - 1];
+    const onlyTeam = a.hit.clue.dailyDouble ? game.current.wagerTeam : null;
+    if (team && (!onlyTeam || onlyTeam === team.id)) dispatch({ type: 'judge', teamId: team.id, result: e.shiftKey ? -1 : 1 });
+  }
+});
+
+// --- teams dialog ---------------------------------------------------------------
+function renderTeams() {
+  $('sdTeamList').innerHTML = game.teams.map(t => `
+    <div class="sd-ed-row" data-id="${t.id}">
+      <input type="text" value="${esc(t.name)}" class="sd-team-input">
+      <span class="sd-team-pts">${t.score.toLocaleString()}</span>
+      <button class="sd-btn sd-team-del" ${game.teams.length <= 1 ? 'disabled' : ''}>Remove</button>
+    </div>`).join('');
+  $('sdTeamList').querySelectorAll('.sd-ed-row').forEach(row => {
+    const id = row.dataset.id;
+    row.querySelector('input').onchange = e => dispatch({ type: 'renameTeam', teamId: id, name: e.target.value });
+    row.querySelector('.sd-team-del').onclick = () => {
+      if (window.confirm('Remove this team and its score?')) { dispatch({ type: 'removeTeam', teamId: id }); renderTeams(); }
+    };
+  });
+}
+$('sdTeamsBtn').onclick = () => { renderTeams(); $('sdTeams').hidden = false; };
+$('sdTeamsDone').onclick = () => { $('sdTeams').hidden = true; };
+$('sdAddTeam').onclick = () => { dispatch({ type: 'addTeam' }); renderTeams(); };
+
+$('sdNewGameBtn').onclick = () => {
+  if (!window.confirm('Start a new game? All scores and used clues reset (team names are kept).')) return;
+  game = newGame(game.teams.map(t => t.name));
+  saveGame(game);
+  render();
+};
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+}
+$('sdFullBtn').onclick = toggleFullscreen;
+
+// --- editor ---------------------------------------------------------------------
+function persistBoard(msg = 'Saved') {
+  board = normalizeBoard(board);
+  saveBoard(board);
+  boardEdited = true;
+  $('sdEdStatus').textContent = `${msg} (on this device)`;
+}
+
+function renderEditor() {
+  if (editRound >= board.rounds.length) editRound = board.rounds.length - 1;
+  const round = board.rounds[editRound];
+  $('sdEdTitle').value = board.title;
+  $('sdEdRoundTitle').value = round.title;
+  $('sdEdDelRound').disabled = board.rounds.length <= 1;
+  if (!$('sdEdStatus').textContent) $('sdEdStatus').textContent = boardEdited ? 'Edited on this device' : 'Shipped default board';
+
+  const grid = $('sdEdGrid');
+  grid.style.gridTemplateColumns = `repeat(${Math.max(1, round.categories.length)}, minmax(150px, 1fr))`;
+  let html = round.categories.map((c, ci) => `
+    <div class="sd-ed-cat" data-ci="${ci}">
+      <input type="text" value="${esc(c.name)}" class="sd-ed-catname">
+      <div class="sd-ed-catbtns">
+        <button class="sd-mini" data-act="left" ${ci === 0 ? 'disabled' : ''} title="Move left">◀</button>
+        <button class="sd-mini" data-act="right" ${ci === round.categories.length - 1 ? 'disabled' : ''} title="Move right">▶</button>
+        <button class="sd-mini" data-act="del" title="Delete category">🗑</button>
+      </div>
+    </div>`).join('');
+  for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+    for (const c of round.categories) {
+      const cl = c.clues[lv - 1];
+      const bad = unknownStreets(cl, index).length;
+      html += `<button class="sd-ed-tile${cl.id === editClueId ? ' sel' : ''}${isPlayable(cl) ? '' : ' blank'}" data-id="${cl.id}">
+        <span class="sd-ed-lv">Level ${lv} · ${clueValue(lv, editRound)}${cl.dailyDouble ? ' · DD' : ''}${bad ? ` · <b class="warn">⚠ ${bad} unknown street${bad > 1 ? 's' : ''}</b>` : ''}</span>
+        <span class="sd-ed-qq">${esc(cl.question || '(empty — click to write)')}</span>
+        <span class="sd-ed-aa">${esc(cl.answer)}</span>
+      </button>`;
+    }
+  }
+  grid.innerHTML = html;
+
+  grid.querySelectorAll('.sd-ed-cat').forEach(h => {
+    const ci = +h.dataset.ci;
+    h.querySelector('input').onchange = e => { round.categories[ci].name = e.target.value.trim() || 'Untitled'; persistBoard(); render(); };
+    h.querySelectorAll('.sd-mini').forEach(b => b.onclick = () => {
+      const cats = round.categories;
+      if (b.dataset.act === 'del') {
+        if (!window.confirm(`Delete category "${cats[ci].name}" and its 5 clues?`)) return;
+        if (cats[ci].clues.some(cl => cl.id === editClueId)) editClueId = null;
+        cats.splice(ci, 1);
+      } else {
+        const j = b.dataset.act === 'left' ? ci - 1 : ci + 1;
+        [cats[ci], cats[j]] = [cats[j], cats[ci]];
+      }
+      persistBoard(); render();
+    });
+  });
+  grid.querySelectorAll('.sd-ed-tile').forEach(t => t.onclick = () => { editClueId = t.dataset.id; render(); });
+  renderEditForm();
+}
+
+function renderEditForm() {
+  const hit = editClueId && findClue(board, editClueId);
+  const form = $('sdEdForm');
+  form.hidden = !hit;
+  if (!hit) return;
+  const { clue, category, roundIndex } = hit;
+  $('sdEdFormTitle').textContent = `${category.name} · Level ${clue.level} (${clueValue(clue.level, roundIndex)})`;
+  $('sdEdQ').value = clue.question;
+  $('sdEdA').value = clue.answer;
+  $('sdEdNote').value = clue.note || '';
+  $('sdEdDD').checked = !!clue.dailyDouble;
+  $('sdEdDistrict').innerHTML = `<option value="">Auto (from streets)</option>` +
+    index.districts.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+  $('sdEdDistrict').value = clue.district || '';
+  renderChips(clue);
+}
+
+function renderChips(clue) {
+  $('sdEdChips').innerHTML = (clue.streets || []).map((s, i) => {
+    const where = index.byStreet.get(s);
+    const tag = where ? where.map(id => (index.districts.find(d => d.id === id) || {}).name || id).join(', ') : 'not on any map';
+    return `<span class="sd-chip${where ? '' : ' bad'}" title="${esc(tag)}">${esc(s)} <small>${esc(tag)}</small><button data-i="${i}" title="Remove">×</button></span>`;
+  }).join('') || '<span class="sd-hint">None — the answer will show without a map.</span>';
+  $('sdEdChips').querySelectorAll('button').forEach(b => b.onclick = () => {
+    clue.streets.splice(+b.dataset.i, 1); persistBoard(); renderChips(clue); refreshTile();
+  });
+}
+
+const editing = () => findClue(board, editClueId)?.clue;
+function refreshTile() {
+  // Re-render the grid without losing focus in the form.
+  const active = document.activeElement && document.activeElement.id;
+  renderEditor();
+  if (active) $(active)?.focus();
+}
+function bindField(id, apply) {
+  $(id).addEventListener('input', () => { const c = editing(); if (!c) return; apply(c, $(id)); persistBoard(); });
+  $(id).addEventListener('change', () => refreshTile());
+}
+bindField('sdEdQ', (c, el) => { c.question = el.value; });
+bindField('sdEdA', (c, el) => { c.answer = el.value; });
+bindField('sdEdNote', (c, el) => { if (el.value.trim()) c.note = el.value; else delete c.note; });
+$('sdEdDD').onchange = () => { const c = editing(); if (!c) return; if ($('sdEdDD').checked) c.dailyDouble = true; else delete c.dailyDouble; persistBoard(); refreshTile(); };
+$('sdEdDistrict').onchange = () => { const c = editing(); if (!c) return; if ($('sdEdDistrict').value) c.district = $('sdEdDistrict').value; else delete c.district; persistBoard(); };
+
+function addStreet() {
+  const c = editing(); const input = $('sdEdStreetInput');
+  const raw = input.value.trim();
+  if (!c || !raw) return;
+  // Accept a pasted list too: "A Street, B Avenue" or one per line.
+  const names = raw.split(/[\n;,]/).map(s => s.trim()).filter(Boolean)
+    .map(n => [...index.byStreet.keys()].find(k => k.toLowerCase() === n.toLowerCase()) || n);
+  for (const n of names) if (!c.streets.includes(n)) c.streets.push(n);
+  input.value = '';
+  persistBoard(); renderChips(c); refreshTile();
+}
+$('sdEdStreetAdd').onclick = addStreet;
+$('sdEdStreetInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addStreet(); } });
+
+$('sdEdClear').onclick = () => {
+  const c = editing(); if (!c || !window.confirm('Clear this clue?')) return;
+  c.question = ''; c.answer = ''; c.streets = []; delete c.note; delete c.dailyDouble; delete c.district;
+  persistBoard(); render();
+};
+$('sdEdDone').onclick = () => { editClueId = null; render(); };
+$('sdEdPreview').onclick = () => { if (editClueId) { preview = { clueId: editClueId, revealed: false }; shownClueKey = null; renderClue(); } };
+
+$('sdEdTitle').onchange = e => { board.title = e.target.value.trim() || 'Street Showdown'; persistBoard(); render(); };
+$('sdEdRoundTitle').onchange = e => { board.rounds[editRound].title = e.target.value.trim() || `Round ${editRound + 1}`; persistBoard(); render(); };
+$('sdEdAddCat').onclick = () => { board.rounds[editRound].categories.push(blankCategory()); persistBoard(); render(); };
+$('sdEdAddRound').onclick = () => {
+  board.rounds.push(blankRound(`Round ${board.rounds.length + 1}`));
+  editRound = board.rounds.length - 1; editClueId = null; persistBoard(); render();
+};
+$('sdEdDelRound').onclick = () => {
+  if (board.rounds.length <= 1 || !window.confirm(`Delete "${board.rounds[editRound].title}" and all its clues?`)) return;
+  board.rounds.splice(editRound, 1);
+  editRound = Math.max(0, editRound - 1); editClueId = null;
+  if (game.round >= board.rounds.length) game = { ...game, round: 0, current: null };
+  persistBoard(); saveGame(game); render();
+};
+$('sdEdExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(board, null, 2) + '\n'], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'default-board.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $('sdEdStatus').textContent = 'Exported — commit it as data/showdown/default-board.json to ship it to everyone';
+};
+$('sdEdImport').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const next = normalizeBoard(JSON.parse(await file.text()));
+    if (!window.confirm(`Replace the current board with "${next.title}" (${next.rounds.length} round${next.rounds.length > 1 ? 's' : ''})?`)) return;
+    board = next; editRound = 0; editClueId = null;
+    persistBoard('Imported'); game = sanitizeGame(game); saveGame(game); render();
+  } catch (err) {
+    window.alert(`Import failed: ${err.message}`);
+  }
+};
+$('sdEdReset').onclick = async () => {
+  if (!window.confirm('Discard your edits on this device and go back to the shipped questions?')) return;
+  clearBoard();
+  board = await fetchDefaultBoard(); boardEdited = false;
+  editRound = 0; editClueId = null;
+  $('sdEdStatus').textContent = 'Reset to shipped default board';
+  game = sanitizeGame(game); saveGame(game); render();
+};
+
+$('sdEditBtn').onclick = () => {
+  view = 'edit';
+  editRound = game.round;
+  render();
+};
+$('sdPlayBtn').onclick = () => { view = 'play'; editClueId = null; game = sanitizeGame(game); render(); };
+
+// --- boot -------------------------------------------------------------------------
+async function main() {
+  try {
+    ({ board, edited: boardEdited } = await loadBoard());
+  } catch (err) {
+    document.body.innerHTML = `<p style="padding:24px;color:#e74c3c">Failed to load questions: ${esc(err.message)}<br>Serve this folder over HTTP (e.g. <code>python3 -m http.server</code>).</p>`;
+    return;
+  }
+  game = sanitizeGame(loadGame());
+  saveGame(game);
+  render();
+  index = await loadStreetIndex();
+  $('sdStreetList').innerHTML = allStreetNames(index).map(n => `<option value="${esc(n)}">`).join('');
+  if (view === 'edit') render();
+}
+main();

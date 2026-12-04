@@ -13,8 +13,8 @@ bootstrap (`js/app.js` → `main()`) starts fresh per file and module state neve
 leaks between tests.
 
 - `harness.mjs` — shared setup. `jsdomEnv()` for pure-logic tests;
-  `bootApp({districts, selected, renames, rotations, progress})` boots the real
-  app against `index.html` with `fetch` stubbed to read repo files and a seeded
+  `bootApp({districts, selected, renames, rotations, progress, page, entry})` boots the real
+  app against `index.html` (or `page`/`entry`, e.g. the Showdown page) with `fetch` stubbed to read repo files and a seeded
   `localStorage`, returning `$`/`$$`/`ls` helpers. Plus `ok()`/`done()`
   assertions and interaction helpers (`click`, `change`, `tapAt`, …).
 
@@ -33,4 +33,6 @@ leaks between tests.
 | `exam.test.mjs` | certification exam: gating, lockdown, no-feedback, scoring, pass boundary, end-early, isolation |
 | `blocks.test.mjs` | Blocks Locate (hit/miss) + Identify (same-street choices) |
 | `export-import.test.mjs` | Export-all backs up built-in edits; empty-state message |
+| `showdown-engine.test.mjs` | Showdown reducer (open/judge/close/reopen/cancel, daily double, rounds, teams) + shipped board's streets exist on the maps |
+| `showdown-ui.test.mjs` | Showdown page: board, keyboard scoring, answer maps, daily double, editor save/preview/reset |
 | `smoke.test.mjs` | boots the real shipped D1 (`data/d1/*`), rotation persists, no errors |

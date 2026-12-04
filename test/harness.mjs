@@ -1,6 +1,7 @@
 // Shared test harness. Two modes:
 //   jsdomEnv()  — a minimal window for pure DOM helpers (DOMParser/XMLSerializer).
-//   bootApp()   — boots the real app (js/app.js) against index.html with a
+//   bootApp()   — boots the real app (js/app.js) against index.html (or another
+//                 page via {page, entry}, e.g. showdown.html) with a
 //                 stubbed fetch (reads files from the repo) and a seeded
 //                 localStorage, returning query helpers.
 //
@@ -42,7 +43,7 @@ export function jsdomEnv() {
 
 // --- boot the real app ---
 export async function bootApp(opts = {}) {
-  const dom = new JSDOM(readFileSync(resolve(ROOT, 'index.html'), 'utf8'), { url: 'http://localhost/', pretendToBeVisual: true });
+  const dom = new JSDOM(readFileSync(resolve(ROOT, opts.page || 'index.html'), 'utf8'), { url: 'http://localhost/', pretendToBeVisual: true });
   const { window } = dom;
   Object.assign(globalThis, {
     window, document: window.document, HTMLElement: window.HTMLElement,
@@ -75,7 +76,7 @@ export async function bootApp(opts = {}) {
   if (opts.rotations) localStorage.setItem(K + 'rotations', JSON.stringify(opts.rotations));
   for (const [id, st] of Object.entries(opts.progress || {})) localStorage.setItem(K + id, JSON.stringify(st));
 
-  await import(pathToFileURL(resolve(ROOT, 'js/app.js')).href);
+  await import(pathToFileURL(resolve(ROOT, opts.entry || 'js/app.js')).href);
   await wait(opts.wait || 200);
 
   const d = window.document;

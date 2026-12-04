@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16213e">
+<title>RB Street Showdown</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/showdown.css">
+</head>
+<body>
+<div class="sd-app">
+  <header class="sd-top">
+    <h1 id="sdTitle">RB Street Showdown</h1>
+    <nav class="sd-rounds" id="sdRounds"></nav>
+    <span class="sd-spacer"></span>
+    <button class="sd-btn" id="sdPlayBtn" hidden>▶ Play</button>
+    <button class="sd-btn" id="sdEditBtn">✎ Edit questions</button>
+    <button class="sd-btn" id="sdTeamsBtn">👥 Teams</button>
+    <button class="sd-btn" id="sdNewGameBtn">↺ New game</button>
+    <button class="sd-btn" id="sdFullBtn" title="Full screen (F)">⛶</button>
+    <a class="sd-btn" href="index.html" title="Back to the map app">🗺</a>
+  </header>
+
+  <!-- PLAY: the board -->
+  <main class="sd-board-wrap" id="sdPlay">
+    <div class="sd-board" id="sdBoard"></div>
+    <div class="sd-round-done" id="sdRoundDone" hidden></div>
+  </main>
+
+  <!-- EDIT: question editor -->
+  <main class="sd-editor" id="sdEdit" hidden>
+    <div class="sd-ed-bar">
+      <label class="sd-ed-inline">Game title <input id="sdEdTitle" type="text"></label>
+      <label class="sd-ed-inline">Round name <input id="sdEdRoundTitle" type="text"></label>
+      <button class="sd-btn" id="sdEdAddCat">＋ Category</button>
+      <button class="sd-btn" id="sdEdAddRound">＋ Round</button>
+      <button class="sd-btn" id="sdEdDelRound">🗑 Delete round</button>
+      <span class="sd-spacer"></span>
+      <span class="sd-ed-status" id="sdEdStatus"></span>
+      <button class="sd-btn" id="sdEdExport">⤓ Export</button>
+      <label class="sd-btn">⤒ Import<input id="sdEdImport" type="file" accept="application/json,.json" hidden></label>
+      <button class="sd-btn" id="sdEdReset">Reset to default</button>
+    </div>
+    <div class="sd-ed-grid" id="sdEdGrid"></div>
+    <section class="sd-ed-form" id="sdEdForm" hidden>
+      <h2 id="sdEdFormTitle"></h2>
+      <label>Question (what the host reads)<textarea id="sdEdQ" rows="3"></textarea></label>
+      <label>Answer<textarea id="sdEdA" rows="2"></textarea></label>
+      <div class="sd-ed-streets">
+        <span class="sd-ed-label">Streets to highlight on the answer map</span>
+        <div class="sd-chips" id="sdEdChips"></div>
+        <div class="sd-ed-row">
+          <input id="sdEdStreetInput" type="text" list="sdStreetList" placeholder="Add a street (type to search)" autocomplete="off">
+          <button class="sd-btn" id="sdEdStreetAdd">Add</button>
+        </div>
+        <datalist id="sdStreetList"></datalist>
+      </div>
+      <div class="sd-ed-row">
+        <label class="sd-ed-inline">Map <select id="sdEdDistrict"></select></label>
+        <label class="sd-ed-inline"><input id="sdEdDD" type="checkbox"> Daily double</label>
+      </div>
+      <label>Editor note (never shown during play — only here and in Preview)<input id="sdEdNote" type="text"></label>
+      <div class="sd-ed-row">
+        <button class="sd-btn" id="sdEdPreview">👁 Preview</button>
+        <button class="sd-btn" id="sdEdClear">Clear this clue</button>
+        <span class="sd-spacer"></span>
+        <button class="sd-btn primary" id="sdEdDone">Done</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sd-scores" id="sdScores"></footer>
+
+  <!-- Clue overlay -->
+  <div class="sd-clue" id="sdClue" hidden>
+    <div class="sd-clue-head"><span id="sdClueCat"></span><span id="sdClueVal"></span></div>
+    <div class="sd-dd" id="sdDD" hidden>
+      <div class="sd-dd-title">Daily Double</div>
+      <div class="sd-dd-teams" id="sdDDTeams"></div>
+      <div class="sd-dd-wager">Wager <input id="sdDDAmount" type="number" min="0" step="100"> <span id="sdDDMax"></span>
+        <button class="sd-btn primary" id="sdDDGo">Show clue</button></div>
+    </div>
+    <div class="sd-clue-body" id="sdClueBody">
+      <div class="sd-clue-q" id="sdClueQ"></div>
+      <div class="sd-clue-a" id="sdClueA" hidden>
+        <div class="sd-answer" id="sdClueAText"></div>
+        <div class="sd-note" id="sdClueNote" hidden></div>
+        <div class="sd-maps" id="sdClueMaps" hidden></div>
+      </div>
+    </div>
+    <div class="sd-clue-ctrl">
+      <button class="sd-btn primary" id="sdReveal">Reveal answer <kbd>Space</kbd></button>
+      <div class="sd-judge" id="sdJudge"></div>
+      <span class="sd-spacer"></span>
+      <button class="sd-btn" id="sdCancel" title="Put this clue back on the board, nothing scored">Put back</button>
+      <button class="sd-btn primary" id="sdDone">Done <kbd>Esc</kbd></button>
+    </div>
+  </div>
+
+  <!-- Teams dialog -->
+  <div class="sd-modal" id="sdTeams" hidden>
+    <div class="sd-card">
+      <h2>Teams</h2>
+      <div id="sdTeamList"></div>
+      <div class="sd-ed-row">
+        <button class="sd-btn" id="sdAddTeam">＋ Add team</button>
+        <span class="sd-spacer"></span>
+        <button class="sd-btn primary" id="sdTeamsDone">Done</button>
+      </div>
+      <p class="sd-hint">Keys while a clue is open: <kbd>1</kbd>–<kbd>9</kbd> mark that team right, <kbd>Shift</kbd>+number marks it wrong (press again to undo). <kbd>Space</kbd> reveals, <kbd>Esc</kbd> or <kbd>Backspace</kbd> returns to the board.</p>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/showdown/app.js"></script>
+</body>
+</html>

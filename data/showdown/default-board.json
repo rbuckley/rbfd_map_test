@@ -1,0 +1,750 @@
+{
+  "version": 1,
+  "title": "RB Street Showdown",
+  "rounds": [
+    {
+      "title": "Round 1",
+      "categories": [
+        {
+          "name": "Jewel Box",
+          "clues": [
+            {
+              "id": "r1c1l1",
+              "level": 1,
+              "question": "The South end has a run of streets named for gemstones. Name any 3 of them.",
+              "answer": "Any 3: Agate, Amethyst, Beryl, Carnelian, Diamond, Emerald, Garnet, Opal, Pearl, Ruby, Sapphire, Topaz",
+              "streets": [
+                "Agate Street",
+                "Amethyst Street",
+                "Beryl Street",
+                "Carnelian Street",
+                "Diamond Street",
+                "Emerald Street",
+                "Garnet Street",
+                "Opal Street",
+                "Pearl Street",
+                "Ruby Street",
+                "Sapphire Street",
+                "Topaz Street"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c1l2",
+              "level": 2,
+              "question": "Heading north to south, the jewel streets are laid out in this order.",
+              "answer": "Alphabetical — Agate/Amethyst at the north end down to Topaz at the south",
+              "streets": [
+                "Agate Street",
+                "Amethyst Street",
+                "Beryl Street",
+                "Carnelian Street",
+                "Diamond Street",
+                "Emerald Street",
+                "Garnet Street",
+                "Opal Street",
+                "Pearl Street",
+                "Ruby Street",
+                "Sapphire Street",
+                "Topaz Street"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c1l3",
+              "level": 3,
+              "question": "Going south, this jewel street comes between Opal and Ruby.",
+              "answer": "Pearl Street",
+              "streets": [
+                "Opal Street",
+                "Pearl Street",
+                "Ruby Street"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c1l4",
+              "level": 4,
+              "question": "Name the two jewel streets that start with the letter A.",
+              "answer": "Agate Street and Amethyst Street",
+              "streets": [
+                "Agate Street",
+                "Amethyst Street"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c1l5",
+              "level": 5,
+              "question": "Name all 12 jewel streets.",
+              "answer": "Agate, Amethyst, Beryl, Carnelian, Diamond, Emerald, Garnet, Opal, Pearl, Ruby, Sapphire, Topaz",
+              "streets": [
+                "Agate Street",
+                "Amethyst Street",
+                "Beryl Street",
+                "Carnelian Street",
+                "Diamond Street",
+                "Emerald Street",
+                "Garnet Street",
+                "Opal Street",
+                "Pearl Street",
+                "Ruby Street",
+                "Sapphire Street",
+                "Topaz Street"
+              ],
+              "district": "d1"
+            }
+          ]
+        },
+        {
+          "name": "Avenue Alphabet",
+          "clues": [
+            {
+              "id": "r1c2l1",
+              "level": 1,
+              "question": "The South end's north–south avenues are named for women and run alphabetically from the ocean. This one, first in line, is closest to the water.",
+              "answer": "Catalina Avenue",
+              "streets": [
+                "North Catalina Avenue",
+                "South Catalina Avenue"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c2l2",
+              "level": 2,
+              "question": "At this jewel street, North avenues become South avenues (North Catalina → South Catalina, and so on).",
+              "answer": "Emerald Street",
+              "streets": [
+                "Emerald Street"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c2l3",
+              "level": 3,
+              "question": "Fill in the blank, heading east: Catalina, Elena, Francisca, Gertruda, ____, Helberta.",
+              "answer": "Guadalupe Avenue",
+              "streets": [
+                "North Guadalupe Avenue",
+                "South Guadalupe Avenue"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c2l4",
+              "level": 4,
+              "question": "Fill in the blank, heading east: Irena, Juanita, ____, Maria.",
+              "answer": "Lucia Avenue",
+              "streets": [
+                "North Lucia Avenue",
+                "South Lucia Avenue"
+              ],
+              "district": "d1",
+              "dailyDouble": true
+            },
+            {
+              "id": "r1c2l5",
+              "level": 5,
+              "question": "Heading east, this is the last woman-named North avenue before you hit Prospect.",
+              "answer": "North Paulina Avenue",
+              "streets": [
+                "North Paulina Avenue"
+              ],
+              "district": "d1"
+            }
+          ]
+        },
+        {
+          "name": "Lettered Avenues",
+          "clues": [
+            {
+              "id": "r1c3l1",
+              "level": 1,
+              "question": "The lettered avenues start at Avenue A. This is the last letter.",
+              "answer": "Avenue I",
+              "streets": [
+                "Avenue I"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c3l2",
+              "level": 2,
+              "question": "Every lettered avenue reaches this beachfront street at its west end.",
+              "answer": "Esplanade",
+              "streets": [
+                "Esplanade"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c3l3",
+              "level": 3,
+              "question": "This short Spanish-named street connects Avenue F and Avenue G.",
+              "answer": "Paseo de las Delicias",
+              "streets": [
+                "Paseo De Las Delicias Avenue"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c3l4",
+              "level": 4,
+              "question": "This north–south avenue, named for a woman, links Avenues A, B and C.",
+              "answer": "Ynez Avenue",
+              "streets": [
+                "Ynez Avenue"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r1c3l5",
+              "level": 5,
+              "question": "Circle Drive comes off Massena Avenue, and Massena comes off this lettered avenue.",
+              "answer": "Avenue H",
+              "streets": [
+                "Avenue H",
+                "Massena Avenue",
+                "Circle Drive"
+              ],
+              "district": "d1"
+            }
+          ]
+        },
+        {
+          "name": "Courts",
+          "clues": [
+            {
+              "id": "r1c4l1",
+              "level": 1,
+              "question": "Blossom Court is a cul-de-sac off this North end lane.",
+              "answer": "Blossom Lane",
+              "streets": [
+                "Blossom Court",
+                "Blossom Lane"
+              ]
+            },
+            {
+              "id": "r1c4l2",
+              "level": 2,
+              "question": "Name the courts in the South end.",
+              "answer": "Central Court and South Sunset Court",
+              "streets": [
+                "Central Court",
+                "South Sunset Court"
+              ]
+            },
+            {
+              "id": "r1c4l3",
+              "level": 3,
+              "question": "Name the 3 courts off Fisk Lane.",
+              "answer": "Fisk Court, Foundry Court, Spreckels Court",
+              "streets": [
+                "Fisk Court",
+                "Foundry Court",
+                "Spreckels Court",
+                "Fisk Lane"
+              ]
+            },
+            {
+              "id": "r1c4l4",
+              "level": 4,
+              "question": "Name the 5 courts off Earle Lane.",
+              "answer": "Earle Court, Fisher Court, Glick Court, Hall Court, Margaret Court",
+              "streets": [
+                "Earle Court",
+                "Fisher Court",
+                "Glick Court",
+                "Hall Court",
+                "Margaret Court",
+                "Earle Lane"
+              ]
+            },
+            {
+              "id": "r1c4l5",
+              "level": 5,
+              "question": "Name all 9 courts in the North end.",
+              "answer": "Blossom, Earle, Fisher, Fisk, Foundry, Glick, Hall, Margaret, Spreckels",
+              "streets": [
+                "Blossom Court",
+                "Earle Court",
+                "Fisher Court",
+                "Fisk Court",
+                "Foundry Court",
+                "Glick Court",
+                "Hall Court",
+                "Margaret Court",
+                "Spreckels Court"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Off the Main Drag",
+          "clues": [
+            {
+              "id": "r1c5l1",
+              "level": 1,
+              "question": "Yacht Club Way, Marina Way and Portofino Way all come off this harbor street.",
+              "answer": "North Harbor Drive",
+              "streets": [
+                "North Harbor Drive",
+                "Yacht Club Way",
+                "Marina Way",
+                "Portofino Way"
+              ]
+            },
+            {
+              "id": "r1c5l2",
+              "level": 2,
+              "question": "Vincent Park and Central Court both come off this street.",
+              "answer": "Vincent Street",
+              "streets": [
+                "Vincent Street",
+                "Vincent Park",
+                "Central Court"
+              ]
+            },
+            {
+              "id": "r1c5l3",
+              "level": 3,
+              "question": "Name the 3 avenues that run between Vail Avenue and West Robinson Street.",
+              "answer": "May Avenue, Pinckard Avenue, Timothy Avenue",
+              "streets": [
+                "May Avenue",
+                "Pinckard Avenue",
+                "Timothy Avenue"
+              ]
+            },
+            {
+              "id": "r1c5l4",
+              "level": 4,
+              "question": "Faye Lane and Susana Avenue are tied together by this short street.",
+              "answer": "Ysabel Street",
+              "streets": [
+                "Ysabel Street",
+                "Faye Lane",
+                "Susana Avenue"
+              ]
+            },
+            {
+              "id": "r1c5l5",
+              "level": 5,
+              "question": "Name the 5 short avenues that connect Dow Avenue and Johnston Avenue.",
+              "answer": "Burritt, Hawkins, Sebald, Spurgeon, Thomas",
+              "streets": [
+                "Burritt Avenue",
+                "Hawkins Avenue",
+                "Sebald Avenue",
+                "Spurgeon Avenue",
+                "Thomas Avenue"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Through or Not?",
+          "clues": [
+            {
+              "id": "r1c6l1",
+              "level": 1,
+              "question": "This street is the line between the North end and South end maps.",
+              "answer": "190th Street (Anita Street at the west end)",
+              "streets": [
+                "190th Street",
+                "Anita Street/190th Street"
+              ]
+            },
+            {
+              "id": "r1c6l2",
+              "level": 2,
+              "question": "Name 3 streets that cross Torrance Boulevard.",
+              "answer": "Any 3: Camino Real, PCH, South Broadway, South Catalina, South Francisca, South Guadalupe, South Irena, South Juanita, South Lucia, South Prospect",
+              "streets": [
+                "Torrance Boulevard"
+              ]
+            },
+            {
+              "id": "r1c6l3",
+              "level": 3,
+              "question": "Name 3 jewel streets that reach Esplanade.",
+              "answer": "Any 3: Pearl, Ruby, Sapphire, Topaz",
+              "streets": [
+                "Pearl Street",
+                "Ruby Street",
+                "Sapphire Street",
+                "Topaz Street",
+                "Esplanade"
+              ]
+            },
+            {
+              "id": "r1c6l4",
+              "level": 4,
+              "question": "Between Artesia and 190th, name 3 streets that T into Aviation from the east and do not run through it.",
+              "answer": "Any 3: Rockefeller Lane, Grant Avenue, Huntington Lane, Harriman Lane",
+              "streets": [
+                "Rockefeller Lane",
+                "Grant Avenue",
+                "Huntington Lane",
+                "Harriman Lane",
+                "Aviation Boulevard"
+              ],
+              "note": "Map shows Grant meeting Aviation opposite Ormond Lane/Wollacott Street, not continuing through. Confirm before game night."
+            },
+            {
+              "id": "r1c6l5",
+              "level": 5,
+              "question": "Unlike Rockefeller and Grant, this lane crosses Aviation south of Artesia and continues west to Dixon Street.",
+              "answer": "Carnegie Lane",
+              "streets": [
+                "Carnegie Lane",
+                "Aviation Boulevard"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Round 2",
+      "categories": [
+        {
+          "name": "Riviera",
+          "clues": [
+            {
+              "id": "r2c1l1",
+              "level": 1,
+              "question": "Name 2 South end streets that start with \"Via\".",
+              "answer": "Any 2: Via el Prado, Via Valencia, Via Monte D'Oro",
+              "streets": [
+                "Via el Prado",
+                "Via Valencia",
+                "Via Monte D'Oro"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r2c1l2",
+              "level": 2,
+              "question": "Spanish for \"sea view\", this street runs inland from Esplanade.",
+              "answer": "Vista del Mar",
+              "streets": [
+                "Vista del Mar"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r2c1l3",
+              "level": 3,
+              "question": "Paseo de la Playa comes off this \"road of the coast\".",
+              "answer": "South Camino de la Costa",
+              "streets": [
+                "South Camino de la Costa",
+                "Paseo de la Playa"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r2c1l4",
+              "level": 4,
+              "question": "Avenida del Norte connects South Catalina Avenue to this avenue.",
+              "answer": "South Elena Avenue",
+              "streets": [
+                "Avenida del Norte",
+                "South Elena Avenue"
+              ],
+              "district": "d1"
+            },
+            {
+              "id": "r2c1l5",
+              "level": 5,
+              "question": "Via Monte D'Oro connects Palos Verdes Boulevard to this avenue.",
+              "answer": "South Catalina Avenue",
+              "streets": [
+                "Via Monte D'Oro",
+                "South Catalina Avenue",
+                "Palos Verdes Boulevard"
+              ],
+              "district": "d1"
+            }
+          ]
+        },
+        {
+          "name": "Tycoon Lanes",
+          "clues": [
+            {
+              "id": "r2c2l1",
+              "level": 1,
+              "question": "This North end lane shares its name with the Standard Oil tycoon John D.",
+              "answer": "Rockefeller Lane",
+              "streets": [
+                "Rockefeller Lane"
+              ],
+              "district": "d2"
+            },
+            {
+              "id": "r2c2l2",
+              "level": 2,
+              "question": "This lane shares its name with steel magnate Andrew ____.",
+              "answer": "Carnegie Lane",
+              "streets": [
+                "Carnegie Lane"
+              ],
+              "district": "d2"
+            },
+            {
+              "id": "r2c2l3",
+              "level": 3,
+              "question": "This lane is named like George ____, maker of the railroad sleeping car.",
+              "answer": "Pullman Lane",
+              "streets": [
+                "Pullman Lane"
+              ],
+              "district": "d2"
+            },
+            {
+              "id": "r2c2l4",
+              "level": 4,
+              "question": "Sugar king Claus ____ has both a lane and a court in the North end.",
+              "answer": "Spreckels (Spreckels Lane and Spreckels Court)",
+              "streets": [
+                "Spreckels Lane",
+                "Spreckels Court"
+              ],
+              "district": "d2"
+            },
+            {
+              "id": "r2c2l5",
+              "level": 5,
+              "question": "This lane shares its name with Chicago meatpacker Philip ____.",
+              "answer": "Armour Lane",
+              "streets": [
+                "Armour Lane"
+              ],
+              "district": "d2"
+            }
+          ]
+        },
+        {
+          "name": "Space Park",
+          "clues": [
+            {
+              "id": "r2c3l1",
+              "level": 1,
+              "question": "This freeway clips the North end's northeast corner.",
+              "answer": "San Diego Freeway (I-405)",
+              "streets": [
+                "San Diego Freeway"
+              ],
+              "district": "d2"
+            },
+            {
+              "id": "r2c3l2",
+              "level": 2,
+              "question": "This boulevard, named for the aerospace campus it serves, runs east from Aviation.",
+              "answer": "Space Park Boulevard",
+              "streets": [
+                "Space Park Boulevard"
+              ],
+              "district": "d2"
+            },
+            {
+              "id": "r2c3l3",
+              "level": 3,
+              "question": "Named like Tokyo Raid leader Jimmy ____, this drive connects Manhattan Beach Blvd to Space Park Blvd.",
+              "answer": "Doolittle Drive",
+              "streets": [
+                "Doolittle Drive"
+              ],
+              "district": "d2"
+            },
+            {
+              "id": "r2c3l4",
+              "level": 4,
+              "question": "This drive connects Marine Avenue to Space Park Boulevard.",
+              "answer": "Mettler Drive",
+              "streets": [
+                "Mettler Drive"
+              ],
+              "district": "d2"
+            },
+            {
+              "id": "r2c3l5",
+              "level": 5,
+              "question": "Santa Fe Avenue comes off this avenue.",
+              "answer": "Redondo Beach Avenue",
+              "streets": [
+                "Santa Fe Avenue",
+                "Redondo Beach Avenue"
+              ],
+              "district": "d2"
+            }
+          ]
+        },
+        {
+          "name": "Cul-de-sacs",
+          "clues": [
+            {
+              "id": "r2c4l1",
+              "level": 1,
+              "question": "Calle Miramar is a cul-de-sac off this Riviera street.",
+              "answer": "Paseo de la Playa",
+              "streets": [
+                "Calle Miramar",
+                "Paseo de la Playa"
+              ]
+            },
+            {
+              "id": "r2c4l2",
+              "level": 2,
+              "question": "Barbara Street is a cul-de-sac off this avenue.",
+              "answer": "South Prospect Avenue",
+              "streets": [
+                "Barbara Street",
+                "South Prospect Avenue"
+              ]
+            },
+            {
+              "id": "r2c4l3",
+              "level": 3,
+              "question": "Circle Drive is a cul-de-sac off this avenue.",
+              "answer": "Massena Avenue",
+              "streets": [
+                "Circle Drive",
+                "Massena Avenue"
+              ]
+            },
+            {
+              "id": "r2c4l4",
+              "level": 4,
+              "question": "Naramore Way is a cul-de-sac off this North end lane.",
+              "answer": "Meyer Lane",
+              "streets": [
+                "Naramore Way",
+                "Meyer Lane"
+              ],
+              "dailyDouble": true
+            },
+            {
+              "id": "r2c4l5",
+              "level": 5,
+              "question": "Name 4 cul-de-sacs in the South end that are not courts.",
+              "answer": "Any 4: Barbara Street, Calle Miramar, Circle Drive, Via Valencia, Yacht Club Way",
+              "streets": [
+                "Barbara Street",
+                "Calle Miramar",
+                "Circle Drive",
+                "Via Valencia",
+                "Yacht Club Way"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Crossroads",
+          "clues": [
+            {
+              "id": "r2c5l1",
+              "level": 1,
+              "question": "This east–west boulevard crosses both Aviation and Inglewood and is named for the city just north.",
+              "answer": "Manhattan Beach Boulevard",
+              "streets": [
+                "Manhattan Beach Boulevard"
+              ]
+            },
+            {
+              "id": "r2c5l2",
+              "level": 2,
+              "question": "Herondo Street meets this harbor street at its west end.",
+              "answer": "North Harbor Drive",
+              "streets": [
+                "Herondo Street",
+                "North Harbor Drive"
+              ]
+            },
+            {
+              "id": "r2c5l3",
+              "level": 3,
+              "question": "Coral Way connects Torrance Boulevard to this street named for a famous lifeguard.",
+              "answer": "George Freeth Way",
+              "streets": [
+                "Coral Way",
+                "George Freeth Way"
+              ]
+            },
+            {
+              "id": "r2c5l4",
+              "level": 4,
+              "question": "Julia Avenue connects Knob Hill Avenue to this winding street.",
+              "answer": "Serpentine Street",
+              "streets": [
+                "Julia Avenue",
+                "Serpentine Street"
+              ]
+            },
+            {
+              "id": "r2c5l5",
+              "level": 5,
+              "question": "Name 4 streets that cross Grant Avenue east of Aviation.",
+              "answer": "Any 4: Felton Lane, Firmona Ave, Flagler Lane, Green Lane, Harkness Lane, Inglewood Ave, Kingsdale Ave, Mackay Lane, Perkins Lane, Phelan Lane, Rindge Lane, Slauson Lane",
+              "streets": [
+                "Grant Avenue"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "North or South?",
+          "clues": [
+            {
+              "id": "r2c6l1",
+              "level": 1,
+              "question": "Esplanade: North end or South end?",
+              "answer": "South end",
+              "streets": [
+                "Esplanade"
+              ]
+            },
+            {
+              "id": "r2c6l2",
+              "level": 2,
+              "question": "Ripley Avenue: North end or South end?",
+              "answer": "North end",
+              "streets": [
+                "Ripley Avenue"
+              ]
+            },
+            {
+              "id": "r2c6l3",
+              "level": 3,
+              "question": "Serpentine Street: North end or South end?",
+              "answer": "South end",
+              "streets": [
+                "Serpentine Street"
+              ]
+            },
+            {
+              "id": "r2c6l4",
+              "level": 4,
+              "question": "Naramore Way: North end or South end?",
+              "answer": "North end",
+              "streets": [
+                "Naramore Way"
+              ]
+            },
+            {
+              "id": "r2c6l5",
+              "level": 5,
+              "question": "Harkness Lane: North end, South end, or both?",
+              "answer": "Both",
+              "streets": [
+                "Harkness Lane"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -68,6 +68,7 @@ body {
   padding: 8px 12px; border-radius: 6px; font-size: 13px; cursor: pointer;
   font-weight: 600; touch-action: manipulation;
 }
+a.btn { text-decoration: none; display: inline-block; }
 .btn:active { background: #1f4a78; }
 .btn.primary { background: var(--accent); color: #1a1a1a; }
 .btn.primary:active { background: #ff7a1a; }

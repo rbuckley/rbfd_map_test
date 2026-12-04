@@ -1,0 +1,111 @@
+// Street Showdown: the pure game engine, and a check that every shipped clue
+// points at streets that exist on the shipped maps.
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import { ok, section, done, ROOT } from './harness.mjs';
+const G = await import('../js/showdown/game.js');
+
+const board = G.normalizeBoard({
+  title: 'T',
+  rounds: [
+    { title: 'R1', categories: [
+      { name: 'A', clues: [1, 2, 3, 4, 5].map(l => ({ id: `a${l}`, level: l, question: `qa${l}`, answer: 'x', streets: [] })) },
+      { name: 'B', clues: [{ id: 'b1', level: 1, question: 'qb1', answer: 'y', dailyDouble: true }] },
+    ] },
+    { title: 'R2', categories: [{ name: 'C', clues: [{ id: 'c3', level: 3, question: 'qc3', answer: 'z' }] }] },
+  ],
+});
+
+section('normalizeBoard');
+ok(board.rounds[0].categories[1].clues.length === 5, 'short category padded to 5 clues');
+ok(board.rounds[0].categories[1].clues.map(c => c.level).join() === '1,2,3,4,5', 'levels 1–5 in order');
+ok(!G.isPlayable(board.rounds[0].categories[1].clues[1]), 'padded clue is blank / not playable');
+ok(board.rounds[1].categories[0].clues[2].id === 'c3', 'clue kept at its level');
+let threw = false; try { G.normalizeBoard({ nope: 1 }); } catch { threw = true; }
+ok(threw, 'rejects non-board JSON');
+const dupe = G.normalizeBoard({ rounds: [{ categories: [{ name: 'x', clues: [{ id: 'same', level: 1, question: 'a' }, { id: 'same', level: 2, question: 'b' }] }] }] });
+ok(dupe.rounds[0].categories[0].clues[0].id !== dupe.rounds[0].categories[0].clues[1].id, 'duplicate ids made unique');
+
+section('values');
+ok(G.clueValue(3, 0) === 300 && G.clueValue(3, 1) === 600, 'level × 100 × round');
+
+section('open / judge / close');
+let s = G.newGame(['Red', 'Blue']);
+const [red, blue] = s.teams.map(t => t.id);
+const R = a => { s = G.reduce(s, a, board); };
+R({ type: 'open', clueId: 'a4' });
+ok(s.current && s.current.clueId === 'a4', 'clue opened');
+R({ type: 'open', clueId: 'a1' });
+ok(s.current.clueId === 'a4', 'cannot open a second clue while one is open');
+R({ type: 'judge', teamId: red, result: -1 });
+R({ type: 'judge', teamId: blue, result: 1 });
+ok(s.teams[0].score === -400 && s.teams[1].score === 400, 'wrong −400, right +400');
+R({ type: 'judge', teamId: red, result: -1 });
+ok(s.teams[0].score === 0 && !s.current.results[red], 'same mark again undoes it');
+R({ type: 'judge', teamId: red, result: -1 });
+R({ type: 'judge', teamId: red, result: 1 });
+ok(s.teams[0].score === 400, 'flipping wrong → right swings by 2× value');
+R({ type: 'close' });
+ok(!s.current && s.used.a4, 'closed clue is used');
+ok(s.log.length === 2, 'both results logged');
+R({ type: 'open', clueId: 'a4' });
+ok(!s.current, 'used clue cannot be reopened by open');
+
+section('reopen (undo a closed clue)');
+R({ type: 'reopen', clueId: 'a4' });
+ok(!s.used.a4 && s.teams[0].score === 0 && s.teams[1].score === 0 && !s.log.length, 'points reversed, tile freed');
+
+section('cancel');
+R({ type: 'open', clueId: 'a2' });
+R({ type: 'judge', teamId: red, result: 1 });
+R({ type: 'cancel' });
+ok(!s.current && !s.used.a2 && s.teams[0].score === 0, 'put back: nothing scored, tile still live');
+
+section('daily double');
+R({ type: 'adjust', teamId: red, delta: 1200 });
+R({ type: 'open', clueId: 'b1' });
+ok(G.maxWager(s, board, red) === 1200, 'max wager = team score when above top value');
+ok(G.maxWager(s, board, blue) === 500, 'max wager = top value for a team at 0');
+R({ type: 'wager', teamId: red, amount: 5000 });
+ok(s.current.wager === 1200 && s.current.wagerTeam === red, 'wager clamped to max');
+R({ type: 'judge', teamId: red, result: -1 });
+ok(s.teams[0].score === 0, 'wrong daily double loses the wager');
+R({ type: 'close' });
+
+section('rounds');
+ok(!G.roundComplete(s, board), 'round 1 not complete');
+for (const id of ['a1', 'a2', 'a3', 'a4', 'a5']) { R({ type: 'open', clueId: id }); R({ type: 'close' }); }
+ok(G.roundComplete(s, board), 'round complete once every playable clue is used (blanks ignored)');
+R({ type: 'round', round: 1 });
+ok(s.round === 1, 'switch to round 2');
+R({ type: 'open', clueId: 'c3' });
+R({ type: 'judge', teamId: blue, result: 1 });
+ok(s.teams[1].score === 600, 'round 2 values doubled');
+R({ type: 'round', round: 0 });
+ok(s.round === 1, 'cannot switch rounds with a clue open');
+
+section('teams');
+R({ type: 'close' });
+R({ type: 'addTeam' });
+ok(s.teams.length === 3 && s.teams[2].name === 'Team 3', 'add team');
+R({ type: 'renameTeam', teamId: s.teams[2].id, name: '  Engine 61 ' });
+ok(s.teams[2].name === 'Engine 61', 'rename trims');
+R({ type: 'removeTeam', teamId: s.teams[2].id });
+ok(s.teams.length === 2, 'remove team');
+
+section('shipped board');
+const shipped = JSON.parse(readFileSync(resolve(ROOT, 'data/showdown/default-board.json'), 'utf8'));
+const norm = G.normalizeBoard(shipped);
+const streetsOf = id => new Set(JSON.parse(readFileSync(resolve(ROOT, `data/${id}/streets.json`), 'utf8')).streets);
+const maps = { d1: streetsOf('d1'), d2: streetsOf('d2') };
+const all = norm.rounds.flatMap(r => r.categories.flatMap(c => c.clues));
+ok(JSON.stringify(norm) === JSON.stringify({ ...shipped }), 'shipped board is already normalized');
+ok(all.length >= 30 && all.every(c => c.question.trim() && c.answer.trim()), `${all.length} clues, all with question + answer`);
+ok(new Set(all.map(c => c.id)).size === all.length, 'clue ids unique');
+const missing = all.flatMap(c => c.streets.filter(s => !maps.d1.has(s) && !maps.d2.has(s)).map(s => `${c.id}: ${s}`));
+ok(!missing.length, 'every highlighted street exists on a shipped map' + (missing.length ? ` — missing ${missing.join('; ')}` : ''));
+const misplaced = all.filter(c => c.district).flatMap(c => c.streets.filter(s => !maps[c.district].has(s)).map(s => `${c.id}: ${s}`));
+ok(!misplaced.length, 'pinned-district clues only use that district\'s streets' + (misplaced.length ? ` — ${misplaced.join('; ')}` : ''));
+for (const r of norm.rounds) ok(r.categories.filter(c => c.clues.some(cl => cl.dailyDouble)).length <= 2, `${r.title}: at most two daily doubles`);
+
+done();
