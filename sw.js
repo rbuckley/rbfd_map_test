@@ -1,6 +1,6 @@
 // Service worker: cache-first offline support. Bump CACHE_VERSION whenever the
 // app shell or map data changes so clients pull fresh files.
-const CACHE_VERSION = 'rbfd-map-v50';
+const CACHE_VERSION = 'rbfd-map-v51';
 
 const CORE_ASSETS = [
   './',
@@ -19,6 +19,7 @@ const CORE_ASSETS = [
   './data/d2/streets.json',
   './data/d2/map.svg',
   './showdown.html',
+  './showdown.webmanifest',
   './css/showdown.css',
   './js/showdown/app.js',
   './js/showdown/game.js',

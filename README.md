@@ -46,6 +46,11 @@ each team right/wrong.
   board. Click a team's score to adjust it; click a spent tile to re-open it
   (its points are reversed). `F` toggles full screen. Level 1–5 = 100–500,
   doubled in round 2. Daily doubles ask for a team + wager first.
+- **From an iPhone to an Apple TV:** open `showdown.html` in Safari →
+  Share → Add to Home Screen, launch it from there (full screen), turn the
+  phone sideways, then Control Center → Screen Mirroring → your Apple TV.
+  Run the game by tapping the phone. The TV mirrors the phone, so the room
+  sees the controls too; answers stay hidden until you tap Reveal.
 - **Edit questions:** edits save on that device. Each clue has a question,
   answer, optional streets to highlight (checked against the maps, including
   your street-name edits) and an editor note that never shows during play.

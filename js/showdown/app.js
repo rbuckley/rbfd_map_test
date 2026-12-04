@@ -269,6 +269,17 @@ function toggleFullscreen() {
   else document.documentElement.requestFullscreen?.();
 }
 $('sdFullBtn').onclick = toggleFullscreen;
+// iPhone Safari has no full-screen API for pages (use Add to Home Screen instead),
+// and a home-screen launch is already full screen.
+const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone;
+if (!document.fullscreenEnabled || standalone) $('sdFullBtn').hidden = true;
+
+// Keep the screen from sleeping mid-game (a sleeping phone ends AirPlay mirroring).
+async function keepAwake() {
+  try { if (navigator.wakeLock && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch { /* unsupported or denied: harmless */ }
+}
+keepAwake();
+document.addEventListener('visibilitychange', keepAwake);
 
 // --- editor ---------------------------------------------------------------------
 function persistBoard(msg = 'Saved') {

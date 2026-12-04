@@ -96,7 +96,11 @@ function renderOne(host, district, streets) {
   const vb = view.fitContentBox(box);
 
   // Labels live outside the rotation group so text stays upright.
-  const fs = Math.max(vb.w, vb.h) / 36;
+  // Size labels in screen pixels (readable on a phone mirrored to a TV as well
+  // as on a big monitor), converted to map units for the current zoom.
+  const pxW = host.clientWidth, pxH = host.clientHeight;
+  const unitsPerPx = pxW && pxH ? Math.max(vb.w / pxW, vb.h / pxH) : 0;
+  const fs = unitsPerPx ? Math.min(Math.max(pxH / 16, 13), 28) * unitsPerPx : Math.max(vb.w, vb.h) / 36;
   const labels = document.createElementNS(SVGNS, 'g');
   labels.setAttribute('class', 'sd-labels');
   // Place each label at the first anchor that doesn't collide with one

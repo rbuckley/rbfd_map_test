@@ -2,10 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16213e">
+<!-- iPhone: "Add to Home Screen" opens the game full screen, without Safari's bars. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Showdown">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>RB Street Showdown</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="showdown.webmanifest">
 <link rel="stylesheet" href="css/showdown.css">
 </head>
 <body>
@@ -14,10 +20,10 @@
     <h1 id="sdTitle">RB Street Showdown</h1>
     <nav class="sd-rounds" id="sdRounds"></nav>
     <span class="sd-spacer"></span>
-    <button class="sd-btn" id="sdPlayBtn" hidden>▶ Play</button>
-    <button class="sd-btn" id="sdEditBtn">✎ Edit questions</button>
-    <button class="sd-btn" id="sdTeamsBtn">👥 Teams</button>
-    <button class="sd-btn" id="sdNewGameBtn">↺ New game</button>
+    <button class="sd-btn" id="sdPlayBtn" hidden title="Play">▶<span class="lbl"> Play</span></button>
+    <button class="sd-btn" id="sdEditBtn" title="Edit questions">✎<span class="lbl"> Edit questions</span></button>
+    <button class="sd-btn" id="sdTeamsBtn" title="Teams">👥<span class="lbl"> Teams</span></button>
+    <button class="sd-btn" id="sdNewGameBtn" title="New game">↺<span class="lbl"> New game</span></button>
     <button class="sd-btn" id="sdFullBtn" title="Full screen (F)">⛶</button>
     <a class="sd-btn" href="index.html" title="Back to the map app">🗺</a>
   </header>
@@ -112,6 +118,8 @@
     </div>
   </div>
 </div>
+<!-- Phones mirrored to a TV: portrait shows as a narrow strip, so ask for landscape. -->
+<div class="sd-rotate" id="sdRotate"><div>↻</div><p>Turn your phone sideways</p><small>Landscape fills the TV when you're screen mirroring.</small></div>
 <script type="module" src="js/showdown/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,14 @@
+{
+  "name": "RB Street Showdown",
+  "short_name": "Showdown",
+  "description": "Team street-knowledge quiz board for a TV screen.",
+  "start_url": "./showdown.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0a1420",
+  "theme_color": "#16213e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

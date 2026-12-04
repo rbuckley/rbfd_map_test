@@ -23,7 +23,12 @@ kbd {
 }
 [hidden] { display: none !important; }
 .sd-spacer { flex: 1; }
-.sd-app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.sd-app {
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+  /* iPhone in landscape: keep clear of the notch / home indicator. */
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button, a, .sd-tile { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 .sd-btn {
   background: #2d5a8a; color: var(--text); border: 0; border-radius: 8px;
@@ -52,17 +57,17 @@ kbd {
 .sd-board-wrap { flex: 1; min-height: 0; padding: 1vh 1vw; position: relative; }
 .sd-board {
   display: grid; gap: 0.8vh 0.6vw; height: 100%;
-  grid-template-rows: 1.25fr repeat(5, 1fr);
+  grid-template-rows: minmax(0, 1.25fr) repeat(5, minmax(0, 1fr));
 }
 .sd-cat {
   display: flex; align-items: center; justify-content: center; text-align: center;
   background: var(--panel); border-bottom: 3px solid var(--accent); border-radius: 8px;
   font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em;
-  font-size: clamp(13px, 2.1vw, 40px); line-height: 1.1; padding: 0.5vh 0.5vw;
+  font-size: clamp(10px, min(2.1vw, 3.6vh), 40px); line-height: 1.1; padding: 0.5vh 0.5vw; overflow: hidden;
 }
 .sd-tile {
   background: var(--tile); border: 0; border-radius: 8px; cursor: pointer;
-  color: var(--accent); font-weight: 900; font-size: clamp(20px, 4.4vw, 88px);
+  color: var(--accent); font-weight: 900; font-size: clamp(16px, min(4.4vw, 8vh), 88px); min-height: 0;
   text-shadow: 0 3px 0 rgba(0,0,0,0.45); transition: background 0.15s, transform 0.15s;
 }
 .sd-tile:hover, .sd-tile:focus-visible { background: var(--tile-hi); transform: scale(1.03); outline: none; }
@@ -107,12 +112,12 @@ body.sd-editing .sd-scores { display: none; }
 .sd-clue-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vh; }
 .sd-clue-q {
   text-align: center; font-weight: 800; line-height: 1.2;
-  font-size: clamp(22px, 4.6vw, 96px); padding: 0 4vw;
+  font-size: clamp(18px, min(4.6vw, 9vh), 96px); padding: 0 4vw;
 }
 .sd-clue-body.revealed { justify-content: flex-start; }
 .sd-clue-body.revealed .sd-clue-q { font-size: clamp(16px, 2.2vw, 44px); color: var(--dim); padding-top: 1vh; }
 .sd-clue-a { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.5vh; }
-.sd-answer { text-align: center; font-weight: 900; color: var(--accent); font-size: clamp(20px, 3.4vw, 72px); line-height: 1.15; }
+.sd-answer { text-align: center; font-weight: 900; color: var(--accent); font-size: clamp(16px, min(3.4vw, 6.5vh), 72px); line-height: 1.15; }
 .sd-note { text-align: center; color: var(--dim); font-size: clamp(12px, 1.2vw, 22px); font-style: italic; }
 .sd-maps { flex: 1; min-height: 0; display: flex; gap: 1vw; }
 .sd-map { flex: 1; min-width: 0; position: relative; border-radius: 10px; overflow: hidden; background: #0d3144; }
@@ -196,3 +201,44 @@ body.sd-editing .sd-scores { display: none; }
 .sd-chip.bad { border-color: var(--red); }
 .sd-chip.bad small { color: var(--red); }
 .sd-chip button { background: transparent; border: 0; color: var(--dim); cursor: pointer; font-size: 15px; padding: 0 4px; }
+
+/* --- phones (mirrored to a TV) --- */
+.sd-rotate { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  body:not(.sd-editing) .sd-rotate {
+    display: flex; position: fixed; inset: 0; z-index: 100; background: var(--bg);
+    flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px;
+  }
+  .sd-rotate div { font-size: 72px; color: var(--accent); }
+  .sd-rotate p { font-size: 22px; font-weight: 800; }
+  .sd-rotate small { color: var(--dim); font-size: 14px; }
+}
+/* Touch screens: keyboard hints are noise. */
+@media (hover: none) { .sd-clue-ctrl kbd { display: none; } }
+/* Short landscape screens (phones): one-line header, compact controls. */
+@media (max-height: 520px) {
+  :root { --scores-h: 16vh; }
+  .sd-top { flex-wrap: nowrap; padding: 4px 8px; gap: 6px; }
+  .sd-top h1 { font-size: 15px; margin-right: 4px; white-space: nowrap; }
+  .sd-top .lbl { display: none; }
+  .sd-btn { padding: 6px 10px; font-size: 14px; }
+  .sd-round { padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+  .sd-board-wrap { padding: 4px 6px; }
+  .sd-board { gap: 4px; }
+  .sd-scores { padding: 4px 6px; gap: 4px; }
+  .sd-team { flex-direction: row; gap: 8px; }
+  .sd-team-name { font-size: 13px; padding: 0; flex: 0 1 auto; }
+  .sd-team-name kbd { display: none; }
+  .sd-team-score { font-size: clamp(18px, 7vh, 40px); }
+  .sd-clue { padding: 8px 12px; }
+  .sd-clue-head { font-size: 13px; }
+  .sd-clue-ctrl { flex-wrap: nowrap; gap: 8px; padding-top: 6px; }
+  .sd-clue-ctrl .sd-btn { font-size: 14px; padding: 8px 12px; }
+  .sd-judge { flex-wrap: nowrap; gap: 10px; overflow-x: auto; }
+  .sd-judge-team { font-size: 13px; }
+  .sd-mark { width: 38px; height: 38px; font-size: 16px; }
+  .sd-stake { display: none; }
+  .sd-dd { gap: 10px; }
+  .sd-dd-title { font-size: 40px; }
+  .sd-clue-a { gap: 6px; }
+}
