@@ -33,6 +33,19 @@ leaks between tests.
 | `exam.test.mjs` | certification exam: gating, lockdown, no-feedback, scoring, pass boundary, end-early, isolation |
 | `blocks.test.mjs` | Blocks Locate (hit/miss) + Identify (same-street choices) |
 | `export-import.test.mjs` | Export-all backs up built-in edits; empty-state message |
-| `showdown-engine.test.mjs` | Showdown reducer (open/judge/close/reopen/cancel, daily double, rounds, teams) + shipped board's streets exist on the maps |
+| `showdown-engine.test.mjs` | Showdown reducer (open/judge/close/reopen/cancel, daily double, rounds, teams, buzzers), live payloads leak no answers, shipped board's streets exist on the maps |
 | `showdown-ui.test.mjs` | Showdown page: board, keyboard scoring, answer maps, daily double, editor save/preview/reset |
 | `smoke.test.mjs` | boots the real shipped D1 (`data/d1/*`), rotation persists, no errors |
+
+## Live-game end-to-end test
+
+`test/e2e/live.e2e.mjs` runs a host phone, a TV display and two player phones
+(Playwright) against the Firebase emulators with the real SDK and the real
+`firebase/database.rules.json`: room creation, QR join, buzz order, pass on
+wrong answer, no answers in the room before reveal, security-rule denials,
+host reload, end game. Needs Java. Not part of `npm test`:
+
+```sh
+npm i --no-save firebase@10.14.1
+npm run e2e:live
+```

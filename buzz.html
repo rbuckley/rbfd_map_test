@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Showdown buzzer</title>
+<link rel="stylesheet" href="css/buzz.css">
+</head>
+<body>
+<main class="bz">
+  <!-- Step 1: room + name -->
+  <section id="bzJoin" class="bz-card">
+    <h1>Street Showdown</h1>
+    <label>Room code<input id="bzCode" type="text" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCD"></label>
+    <label>Your name<input id="bzName" type="text" maxlength="40" autocomplete="nickname" placeholder="e.g. Alex"></label>
+    <button id="bzJoinBtn" class="bz-btn">Join</button>
+    <p id="bzJoinErr" class="bz-err" hidden></p>
+  </section>
+
+  <!-- Step 2: team -->
+  <section id="bzTeam" class="bz-card" hidden>
+    <h1>Pick your team</h1>
+    <div id="bzTeams" class="bz-teams"></div>
+  </section>
+
+  <!-- Step 3: the buzzer -->
+  <section id="bzPlay" class="bz-play" hidden>
+    <header class="bz-head">
+      <span id="bzWho"></span>
+      <button id="bzSwitch" class="bz-link">Switch team</button>
+    </header>
+    <div id="bzClue" class="bz-clue"></div>
+    <button id="bzButton" class="bz-buzz" disabled>BUZZ</button>
+    <div id="bzMsg" class="bz-msg"></div>
+    <div id="bzScore" class="bz-score"></div>
+  </section>
+
+  <p id="bzStatus" class="bz-status" hidden></p>
+</main>
+<script type="module" src="js/showdown/buzz.js"></script>
+</body>
+</html>

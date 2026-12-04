@@ -19,7 +19,9 @@
   <header class="sd-top">
     <h1 id="sdTitle">RB Street Showdown</h1>
     <nav class="sd-rounds" id="sdRounds"></nav>
+    <div class="sd-join" id="sdJoin" hidden></div>
     <span class="sd-spacer"></span>
+    <button class="sd-btn" id="sdLiveBtn" title="Live game: TV display + phone buzzers">📡<span class="lbl"> Go live</span></button>
     <button class="sd-btn" id="sdPlayBtn" hidden title="Play">▶<span class="lbl"> Play</span></button>
     <button class="sd-btn" id="sdEditBtn" title="Edit questions">✎<span class="lbl"> Edit questions</span></button>
     <button class="sd-btn" id="sdTeamsBtn" title="Teams">👥<span class="lbl"> Teams</span></button>
@@ -27,6 +29,8 @@
     <button class="sd-btn" id="sdFullBtn" title="Full screen (F)">⛶</button>
     <a class="sd-btn" href="index.html" title="Back to the map app">🗺</a>
   </header>
+
+  <div class="sd-status" id="sdStatus" hidden></div>
 
   <!-- PLAY: the board -->
   <main class="sd-board-wrap" id="sdPlay">
@@ -83,12 +87,15 @@
     <div class="sd-clue-head"><span id="sdClueCat"></span><span id="sdClueVal"></span></div>
     <div class="sd-dd" id="sdDD" hidden>
       <div class="sd-dd-title">Daily Double</div>
+      <div class="sd-dd-info" id="sdDDInfo"></div>
       <div class="sd-dd-teams" id="sdDDTeams"></div>
       <div class="sd-dd-wager">Wager <input id="sdDDAmount" type="number" min="0" step="100"> <span id="sdDDMax"></span>
         <button class="sd-btn primary" id="sdDDGo">Show clue</button></div>
     </div>
     <div class="sd-clue-body" id="sdClueBody">
       <div class="sd-clue-q" id="sdClueQ"></div>
+      <div class="sd-host-answer" id="sdHostAnswer" hidden></div>
+      <div class="sd-buzzes" id="sdBuzzes" hidden></div>
       <div class="sd-clue-a" id="sdClueA" hidden>
         <div class="sd-answer" id="sdClueAText"></div>
         <div class="sd-note" id="sdClueNote" hidden></div>
@@ -103,6 +110,18 @@
       <button class="sd-btn primary" id="sdDone">Done <kbd>Esc</kbd></button>
     </div>
   </div>
+
+  <!-- Live game dialog -->
+  <div class="sd-modal" id="sdLive" hidden>
+    <div class="sd-card">
+      <h2>📡 Live game</h2>
+      <div id="sdLiveBody"></div>
+      <div class="sd-ed-row"><span class="sd-spacer"></span><button class="sd-btn primary" id="sdLiveClose">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Display: scan-to-join code -->
+  <div class="sd-join-qr" id="sdJoinQr" hidden></div>
 
   <!-- Teams dialog -->
   <div class="sd-modal" id="sdTeams" hidden>
@@ -120,6 +139,7 @@
 </div>
 <!-- Phones mirrored to a TV: portrait shows as a narrow strip, so ask for landscape. -->
 <div class="sd-rotate" id="sdRotate"><div>↻</div><p>Turn your phone sideways</p><small>Landscape fills the TV when you're screen mirroring.</small></div>
+<script src="js/vendor/qrcode.js" defer></script>
 <script type="module" src="js/showdown/app.js"></script>
 </body>
 </html>

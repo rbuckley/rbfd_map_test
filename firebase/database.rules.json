@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (data.exists() ? data.child('hostUid').val() === auth.uid : newData.child('hostUid').val() === auth.uid)",
+        ".validate": "$code.matches(/^[A-Z]{4}$/)",
+        "hostUid": { ".validate": "newData.isString()" },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($code).child('hostUid').exists()",
+            ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 40"
+          }
+        },
+        "buzzes": {
+          "$id": {
+            ".write": "auth != null && !data.exists() && root.child('rooms').child($code).child('hostUid').exists()",
+            ".validate": "newData.child('uid').val() === auth.uid && newData.child('at').val() === now && newData.child('teamId').isString() && newData.child('clueId').isString()"
+          }
+        }
+      }
+    }
+  }
+}

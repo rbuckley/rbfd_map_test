@@ -133,7 +133,7 @@ export function reduce(state, action, board) {
     case 'open': {
       const hit = findClue(board, action.clueId);
       if (s.current || !hit || !isPlayable(hit.clue) || s.used[action.clueId]) return state;
-      s.current = { clueId: action.clueId, revealed: false, wager: null, wagerTeam: null, results: {} };
+      s.current = { clueId: action.clueId, revealed: false, wager: null, wagerTeam: null, results: {}, buzzes: [] };
       return s;
     }
     case 'wager': {                       // daily double: who is playing it, for how much
@@ -209,7 +209,86 @@ export function reduce(state, action, board) {
       s.teams = s.teams.filter(t => t.id !== action.teamId);
       if (s.current) delete s.current.results[action.teamId];
       return s;
+    case 'buzz': {                        // a player's phone buzzed in (phase 2)
+      // Buzzes arrive with a server timestamp (`at`) and are kept in that
+      // order, so arrival jitter can't reorder them. One buzz per team per
+      // clue; no buzzing once the answer is up, on a daily double, or for a
+      // team the host has already marked.
+      const cur = s.current;
+      if (!cur || action.clueId !== cur.clueId || cur.revealed) return state;
+      const hit = findClue(board, cur.clueId);
+      if (!hit || hit.clue.dailyDouble) return state;
+      if (!s.teams.some(t => t.id === action.teamId)) return state;
+      cur.buzzes = cur.buzzes || [];
+      if (cur.results[action.teamId] || cur.buzzes.some(b => b.teamId === action.teamId)) return state;
+      cur.buzzes.push({ teamId: action.teamId, player: String(action.player || '').slice(0, 40), at: Number(action.at) || 0 });
+      cur.buzzes.sort((a, b) => a.at - b.at);
+      return s;
+    }
+    case 'clearBuzzes':                   // host re-opens buzzing for everyone
+      if (!s.current) return state;
+      s.current.buzzes = [];
+      return s;
     default:
       return state;
   }
+}
+
+// --- Buzzers ---------------------------------------------------------------------
+
+// Who should answer now: the earliest buzz from a team the host hasn't marked yet.
+export function buzzLeader(state) {
+  const cur = state && state.current;
+  if (!cur || !cur.buzzes) return null;
+  return cur.buzzes.find(b => !cur.results[b.teamId]) || null;
+}
+
+// --- Live (multi-device) payloads ---------------------------------------------------
+// What gets published to the room. Players can read everything in the room,
+// so the board goes out stripped of questions, answers, streets, notes and
+// daily-double positions; the open clue's question goes out when it's opened
+// and its answer only once the host reveals it.
+
+export function publicBoard(board) {
+  return {
+    version: 1,
+    title: board.title,
+    rounds: board.rounds.map(r => ({
+      title: r.title,
+      categories: r.categories.map(c => ({
+        name: c.name,
+        clues: c.clues.map(cl => ({ id: cl.id, level: cl.level, question: isPlayable(cl) ? '?' : '', answer: '', streets: [] })),
+      })),
+    })),
+  };
+}
+
+export function liveClue(state, board) {
+  if (!state.current) return null;
+  const hit = findClue(board, state.current.clueId);
+  if (!hit) return null;
+  const { clue } = hit;
+  const out = { id: clue.id, question: clue.question, dailyDouble: !!clue.dailyDouble };
+  if (state.current.revealed) {
+    out.answer = clue.answer;
+    out.streets = clue.streets || [];
+    if (clue.district) out.district = clue.district;
+  }
+  return out;
+}
+
+// Rebuild a renderable board on a display/player from the public board plus
+// whatever the host has published about the open clue.
+export function mergeLiveBoard(pub, clue) {
+  const b = JSON.parse(JSON.stringify(pub));
+  if (!clue) return b;
+  const hit = findClue(b, clue.id);
+  if (hit) {
+    hit.clue.question = clue.question;
+    if (clue.dailyDouble) hit.clue.dailyDouble = true;
+    if (clue.answer != null) hit.clue.answer = clue.answer;
+    if (clue.streets) hit.clue.streets = clue.streets;
+    if (clue.district) hit.clue.district = clue.district;
+  }
+  return b;
 }

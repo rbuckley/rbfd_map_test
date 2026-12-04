@@ -5,7 +5,8 @@
   "description": "Interactive street-knowledge quiz PWA for the Redondo Beach Fire Department.",
   "type": "module",
   "scripts": {
-    "test": "node test/run.mjs"
+    "test": "node test/run.mjs",
+    "e2e:live": "cd firebase && npx -y firebase-tools emulators:exec --only database,auth --project demo-showdown \"node ../test/e2e/live.e2e.mjs\""
   },
   "devDependencies": {
     "jsdom": "^24.0.0"

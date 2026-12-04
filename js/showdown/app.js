@@ -3,7 +3,9 @@
 import {
   reduce, newGame, clueValue, findClue, isPlayable, stakeFor, maxWager, roundComplete,
   normalizeBoard, blankCategory, blankRound, MAX_LEVEL,
+  buzzLeader, publicBoard, liveClue, mergeLiveBoard,
 } from './game.js';
+import { connectLive, liveAvailable, normalizeCode } from './live.js';
 import { loadBoard, saveBoard, clearBoard, fetchDefaultBoard, loadGame, saveGame } from './store.js';
 import { loadStreetIndex, allStreetNames, renderAnswerMaps, unknownStreets } from './streetMaps.js';
 
@@ -19,13 +21,53 @@ let editRound = 0;
 let editClueId = null;
 let preview = null;           // a clue shown from the editor (not scored)
 
+// Roles: 'local' — one screen, nothing online (mirror it to the TV).
+//        'host'  — ?host=CODE: runs the game and publishes it to the room.
+//        'display' — ?display=CODE: read-only TV screen that follows the room.
+const params = new URLSearchParams(location.search);
+const role = params.has('display') ? 'display' : params.has('host') ? 'host' : 'local';
+const roomCode = normalizeCode(params.get('display') || params.get('host'));
+let live = null;              // Firebase backend once connected
+let players = {};             // uid → { name, teamId }
+let publicBoardCache = null;  // display: board as published by the host
+let publishedBoard = '';      // host: last board sent (skip identical re-sends)
+document.body.classList.add(`sd-role-${role}`);
+
+// Links that keep the test-only ?emu flag.
+function pageUrl(page, query) {
+  const u = new URL(page, location.href);
+  u.search = query || '';
+  if (params.has('emu')) u.searchParams.set('emu', '');
+  return u.toString().replace(/emu=(&|$)/, 'emu$1');
+}
+
 // --- state plumbing ---------------------------------------------------------
 function dispatch(action) {
+  if (role === 'display') return;
   const next = reduce(game, action, board);
   if (next === game) return;
+  setGame(next);
+}
+
+// Every change of game state goes through here (host + local).
+function setGame(next) {
+  const closed = game && game.current && !next.current;
   game = next;
   saveGame(game);
+  if (role === 'host' && live) {
+    live.publishState(roomCode, game, liveClue(game, board)).catch(liveError);
+    if (closed) live.clearBuzzes(roomCode).catch(liveError);
+  }
   render();
+}
+
+function publishBoard() {
+  if (role !== 'host' || !live) return;
+  const pub = publicBoard(board);
+  const sig = JSON.stringify(pub);
+  if (sig === publishedBoard) return;
+  publishedBoard = sig;
+  live.publishBoard(roomCode, pub).catch(liveError);
 }
 
 function sanitizeGame(g) {
@@ -46,6 +88,7 @@ function render() {
   $('sdPlayBtn').hidden = view === 'play';
   $('sdEditBtn').hidden = view === 'edit';
   $('sdNewGameBtn').hidden = view === 'edit';
+  renderLiveBits();
   renderRounds();
   if (view === 'play') renderBoard(); else renderEditor();
   renderScores();
@@ -58,6 +101,7 @@ function renderRounds() {
   nav.innerHTML = board.rounds.map((r, i) =>
     `<button class="sd-round${i === active ? ' active' : ''}" data-round="${i}">${esc(r.title)}</button>`).join('');
   nav.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (role === 'display') return;
     const i = +b.dataset.round;
     if (view === 'play') dispatch({ type: 'round', round: i });
     else { editRound = i; editClueId = null; render(); }
@@ -82,6 +126,7 @@ function renderBoard() {
   el.innerHTML = html;
   el.querySelectorAll('.sd-tile').forEach(t => {
     t.onclick = () => {
+      if (role === 'display') return;
       const id = t.dataset.id;
       if (game.used[id]) {
         if (window.confirm('Re-open this clue? Points awarded for it will be taken back.')) dispatch({ type: 'reopen', clueId: id });
@@ -110,12 +155,15 @@ function winnerLine() {
 function renderScores() {
   const el = $('sdScores');
   const marks = game.current ? game.current.results : {};
+  const leader = buzzLeader(game);
+  const count = teamId => Object.values(players).filter(p => p.teamId === teamId).length;
   el.innerHTML = game.teams.map((t, i) => `
-    <div class="sd-team${marks[t.id] === 1 ? ' right' : marks[t.id] === -1 ? ' wrong' : ''}" data-id="${t.id}" title="Click to adjust score">
-      <div class="sd-team-name"><kbd>${i + 1}</kbd> ${esc(t.name)}</div>
+    <div class="sd-team${marks[t.id] === 1 ? ' right' : marks[t.id] === -1 ? ' wrong' : ''}${leader && leader.teamId === t.id ? ' buzzed' : ''}" data-id="${t.id}" title="Click to adjust score">
+      <div class="sd-team-name"><kbd>${i + 1}</kbd> ${esc(t.name)}${role !== 'local' ? ` <small class="sd-team-players">· ${count(t.id)} 📱</small>` : ''}</div>
       <div class="sd-team-score${t.score < 0 ? ' neg' : ''}">${t.score.toLocaleString()}</div>
     </div>`).join('');
   el.querySelectorAll('.sd-team').forEach(d => d.onclick = () => {
+    if (role === 'display') return;
     const team = game.teams.find(t => t.id === d.dataset.id);
     const v = window.prompt(`Adjust ${team.name}'s score by (e.g. 200 or -400):`, '');
     if (v == null || v.trim() === '' || isNaN(Number(v))) return;
@@ -152,6 +200,11 @@ function renderClue() {
   if (needsWager) { renderWager(); return; }
 
   $('sdClueQ').textContent = clue.question;
+  // Host's private copy of the answer (never on the shared screens).
+  const hostAns = $('sdHostAnswer');
+  hostAns.hidden = !(role === 'host' && scored && !state.revealed);
+  if (!hostAns.hidden) hostAns.textContent = `Answer (only you see this): ${clue.answer || (clue.streets || []).join(', ')}`;
+  renderBuzzes(scored ? state : null);
   $('sdReveal').innerHTML = state.revealed ? 'Hide answer <kbd>Space</kbd>' : 'Reveal answer <kbd>Space</kbd>';
   $('sdClueA').hidden = !state.revealed;
   $('sdClueBody').classList.toggle('revealed', !!state.revealed);
@@ -180,8 +233,26 @@ function renderClue() {
   }
 }
 
+function renderBuzzes(cur) {
+  const el = $('sdBuzzes');
+  const list = cur && cur.buzzes ? cur.buzzes : [];
+  el.hidden = !list.length;
+  if (!list.length) { el.innerHTML = ''; return; }
+  const leader = buzzLeader(game);
+  const team = id => (game.teams.find(t => t.id === id) || {}).name || '?';
+  el.innerHTML = list.map((b, i) => {
+    const r = cur.results[b.teamId];
+    const cls = r === -1 ? 'out' : r === 1 ? 'won' : leader === b ? 'up' : '';
+    return `<span class="sd-buzz ${cls}"><b>${i + 1}</b> ${esc(team(b.teamId))}${b.player ? ` <small>${esc(b.player)}</small>` : ''}</span>`;
+  }).join('') + (role === 'host' ? `<button class="sd-mini" id="sdClearBuzzes" title="Clear the buzz list so every team can buzz again">Reset buzzers</button>` : '');
+  if (role === 'host') $('sdClearBuzzes').onclick = () => dispatch({ type: 'clearBuzzes' });
+}
+
 function renderWager() {
   const cur = game.current;
+  $('sdDDInfo').textContent = cur.wagerTeam
+    ? `${(game.teams.find(t => t.id === cur.wagerTeam) || {}).name || ''} is wagering…`
+    : 'Choosing a team…';
   const teams = $('sdDDTeams');
   const sel = cur.wagerTeam || game.teams[0].id;
   teams.innerHTML = game.teams.map(t =>
@@ -225,6 +296,7 @@ $('sdCancel').onclick = () => {
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input, textarea, select')) return;
   if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); return; }
+  if (role === 'display') return;
   const a = activeClue();
   if (!a || $('sdTeams').hidden === false) return;
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('sdReveal').hidden) toggleReveal(); return; }
@@ -259,9 +331,7 @@ $('sdAddTeam').onclick = () => { dispatch({ type: 'addTeam' }); renderTeams(); }
 
 $('sdNewGameBtn').onclick = () => {
   if (!window.confirm('Start a new game? All scores and used clues reset (team names are kept).')) return;
-  game = newGame(game.teams.map(t => t.name));
-  saveGame(game);
-  render();
+  setGame(newGame(game.teams.map(t => t.name)));
 };
 
 function toggleFullscreen() {
@@ -287,6 +357,7 @@ function persistBoard(msg = 'Saved') {
   saveBoard(board);
   boardEdited = true;
   $('sdEdStatus').textContent = `${msg} (on this device)`;
+  publishBoard();
 }
 
 function renderEditor() {
@@ -419,8 +490,8 @@ $('sdEdDelRound').onclick = () => {
   if (board.rounds.length <= 1 || !window.confirm(`Delete "${board.rounds[editRound].title}" and all its clues?`)) return;
   board.rounds.splice(editRound, 1);
   editRound = Math.max(0, editRound - 1); editClueId = null;
-  if (game.round >= board.rounds.length) game = { ...game, round: 0, current: null };
-  persistBoard(); saveGame(game); render();
+  persistBoard();
+  setGame(game.round >= board.rounds.length ? { ...game, round: 0, current: null } : game);
 };
 $('sdEdExport').onclick = () => {
   const blob = new Blob([JSON.stringify(board, null, 2) + '\n'], { type: 'application/json' });
@@ -438,7 +509,7 @@ $('sdEdImport').onchange = async e => {
     const next = normalizeBoard(JSON.parse(await file.text()));
     if (!window.confirm(`Replace the current board with "${next.title}" (${next.rounds.length} round${next.rounds.length > 1 ? 's' : ''})?`)) return;
     board = next; editRound = 0; editClueId = null;
-    persistBoard('Imported'); game = sanitizeGame(game); saveGame(game); render();
+    persistBoard('Imported'); setGame(sanitizeGame(game));
   } catch (err) {
     window.alert(`Import failed: ${err.message}`);
   }
@@ -449,7 +520,8 @@ $('sdEdReset').onclick = async () => {
   board = await fetchDefaultBoard(); boardEdited = false;
   editRound = 0; editClueId = null;
   $('sdEdStatus').textContent = 'Reset to shipped default board';
-  game = sanitizeGame(game); saveGame(game); render();
+  publishBoard();
+  setGame(sanitizeGame(game));
 };
 
 $('sdEditBtn').onclick = () => {
@@ -457,10 +529,11 @@ $('sdEditBtn').onclick = () => {
   editRound = game.round;
   render();
 };
-$('sdPlayBtn').onclick = () => { view = 'play'; editClueId = null; game = sanitizeGame(game); render(); };
+$('sdPlayBtn').onclick = () => { view = 'play'; editClueId = null; setGame(sanitizeGame(game)); };
 
 // --- boot -------------------------------------------------------------------------
 async function main() {
+  if (role === 'display') return startDisplay();
   try {
     ({ board, edited: boardEdited } = await loadBoard());
   } catch (err) {
@@ -470,8 +543,158 @@ async function main() {
   game = sanitizeGame(loadGame());
   saveGame(game);
   render();
+  if (role === 'host') startHost();
   index = await loadStreetIndex();
   $('sdStreetList').innerHTML = allStreetNames(index).map(n => `<option value="${esc(n)}">`).join('');
   if (view === 'edit') render();
 }
+
+// --- live games -------------------------------------------------------------------
+function liveError(err) {
+  console.error(err);
+  showStatus(`Connection problem: ${err.message || err}`, 'warn');
+}
+function showStatus(msg, kind = '') {
+  const el = $('sdStatus');
+  el.hidden = !msg;
+  el.className = `sd-status ${kind}`;
+  el.innerHTML = msg || '';
+}
+
+function joinUrl() { return pageUrl('buzz.html', `room=${roomCode}`); }
+function displayUrl() { return pageUrl('showdown.html', `display=${roomCode}`); }
+const prettyUrl = u => u.replace(/^https?:\/\//, '').replace(/[?&]emu\b/, '');
+
+function renderLiveBits() {
+  const btn = $('sdLiveBtn');
+  btn.hidden = role === 'display' || (role === 'local' && view === 'edit');
+  btn.innerHTML = role === 'host' ? `📡<span class="lbl"> Live</span> <b>${roomCode}</b>` : `📡<span class="lbl"> Go live</span>`;
+  const join = $('sdJoin');
+  join.hidden = role !== 'display';
+  if (role === 'display') {
+    join.innerHTML = `<span>Buzz in: <b>${esc(prettyUrl(pageUrl('buzz.html')))}</b></span><span class="sd-join-code">Room <b>${roomCode}</b></span>`;
+  }
+}
+
+$('sdLiveBtn').onclick = () => { renderLiveDialog(); $('sdLive').hidden = false; };
+$('sdLiveClose').onclick = () => { $('sdLive').hidden = true; };
+
+function renderLiveDialog() {
+  const body = $('sdLiveBody');
+  if (role === 'local' && !liveAvailable()) {
+    body.innerHTML = `<p>Live games link this screen, a TV display and players' phones. They need a free Firebase project, which hasn't been set up for this site yet.</p>
+      <p class="sd-hint">Setup steps are in the README under “Live games”. Until then, mirror this screen to the TV.</p>`;
+    return;
+  }
+  if (role === 'local') {
+    body.innerHTML = `<p>Start a live game from <b>this device</b> — it becomes the host remote:</p>
+      <ul class="sd-list"><li>You see each answer privately before revealing it.</li>
+      <li>The TV shows a display-only screen (open its link on an iPad or Mac that's mirrored to the TV).</li>
+      <li>Players join on their phones and buzz in.</li></ul>
+      <p class="sd-hint">Scores, teams and questions carry over from this device.</p>
+      <div class="sd-ed-row"><span class="sd-spacer"></span><button class="sd-btn primary" id="sdGoLive">Start live game</button></div>`;
+    $('sdGoLive').onclick = goLive;
+    return;
+  }
+  const byTeam = game.teams.map(t => {
+    const names = Object.values(players).filter(p => p.teamId === t.id).map(p => esc(p.name));
+    return `<li><b>${esc(t.name)}</b>: ${names.length ? names.join(', ') : '<span class="sd-hint">nobody yet</span>'}</li>`;
+  }).join('');
+  const unassigned = Object.values(players).filter(p => !game.teams.some(t => t.id === p.teamId));
+  body.innerHTML = `<div class="sd-live-code">Room <b>${roomCode}</b></div>
+    <label class="sd-live-link">TV display — open on the device that's on the TV
+      <span class="sd-ed-row"><input type="text" readonly value="${esc(displayUrl())}"><button class="sd-btn" data-copy="${esc(displayUrl())}">Copy</button></span></label>
+    <label class="sd-live-link">Players — or scan the code on the TV
+      <span class="sd-ed-row"><input type="text" readonly value="${esc(joinUrl())}"><button class="sd-btn" data-copy="${esc(joinUrl())}">Copy</button></span></label>
+    <div><b>Players</b><ul class="sd-list">${byTeam}${unassigned.length ? `<li class="sd-hint">No team: ${unassigned.map(p => esc(p.name)).join(', ')}</li>` : ''}</ul></div>
+    <div class="sd-ed-row"><button class="sd-btn" id="sdEndLive">End live game</button><span class="sd-spacer"></span></div>`;
+  body.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch { b.previousElementSibling.select(); }
+  });
+  $('sdEndLive').onclick = async () => {
+    if (!window.confirm('End the live game? The TV display and buzzers disconnect. Scores stay on this device.')) return;
+    try { await live.endRoom(roomCode); } catch (err) { liveError(err); }
+    location.href = pageUrl('showdown.html');
+  };
+}
+
+async function goLive() {
+  const btn = $('sdGoLive');
+  btn.disabled = true; btn.textContent = 'Starting…';
+  try {
+    live = await connectLive();
+    const code = await live.createRoom({ board: publicBoard(board), game, clue: liveClue(game, board) });
+    location.href = pageUrl('showdown.html', `host=${code}`);
+  } catch (err) {
+    btn.disabled = false; btn.textContent = 'Start live game';
+    window.alert(`Couldn't start the live game: ${err.message}`);
+  }
+}
+
+async function startHost() {
+  showStatus('Connecting…');
+  try {
+    live = await connectLive();
+    const info = await live.roomInfo(roomCode);
+    if (!info || !info.isHost) {
+      showStatus(`${info ? `Room ${roomCode} was started on another device.` : `Room ${roomCode} has ended.`} <a href="${esc(pageUrl('showdown.html'))}">Back to the local game</a>`, 'warn');
+      live = null;
+      return;
+    }
+    publishBoard();
+    await live.publishState(roomCode, game, liveClue(game, board));
+    live.watchPlayers(roomCode, p => { players = p; renderScores(); if (!$('sdLive').hidden) renderLiveDialog(); });
+    live.watchBuzzes(roomCode, b => {
+      if (b && game.current && b.clueId === game.current.clueId) {
+        dispatch({ type: 'buzz', clueId: b.clueId, teamId: b.teamId, player: b.player, at: b.at });
+      }
+    });
+    showStatus('');
+  } catch (err) {
+    live = null;
+    showStatus(`Couldn't connect to room ${roomCode}: ${esc(err.message)}`, 'warn');
+  }
+}
+
+async function startDisplay() {
+  view = 'play';
+  showStatus(`Connecting to room ${roomCode}…`);
+  let latest = null;
+  const show = () => {
+    if (!publicBoardCache || !latest || !latest.game) return;
+    board = mergeLiveBoard(publicBoardCache, latest.clue);
+    game = latest.game;
+    if (!(game.round >= 0 && game.round < board.rounds.length)) game.round = 0;
+    showStatus('');
+    render();
+    drawJoinQr();
+  };
+  try {
+    live = await connectLive();
+    if (!(await live.roomInfo(roomCode))) { showStatus(`Room ${roomCode} doesn't exist (or has ended).`, 'warn'); return; }
+    live.watchBoard(roomCode, b => { publicBoardCache = b; show(); });
+    live.watchState(roomCode, st => { latest = st; show(); });
+    live.watchPlayers(roomCode, p => { players = p; if (game) renderScores(); });
+    live.watchRoomGone(roomCode, () => showStatus('The host ended this game.', 'warn'));
+  } catch (err) {
+    showStatus(`Couldn't connect to room ${roomCode}: ${esc(err.message)}`, 'warn');
+    return;
+  }
+  index = await loadStreetIndex();
+  shownClueKey = null;
+  if (game) render();
+}
+
+// QR code on the display so players can join by pointing their camera at the TV.
+let qrDrawn = false;
+function drawJoinQr() {
+  if (qrDrawn || typeof window.qrcode !== 'function') return;
+  const qr = window.qrcode(0, 'M');
+  qr.addData(joinUrl());
+  qr.make();
+  $('sdJoinQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  $('sdJoinQr').hidden = false;
+  qrDrawn = true;
+}
+
 main();
