@@ -75,6 +75,16 @@ each team right/wrong.
   buzzers** (`B`) to let the teams still in buzz again. Reloading the host
   phone reconnects to the room; End live game deletes it.
 
+- **Question bank (📚 Bank):** a private pool of tagged questions (topic,
+  level 1–5, source) that boards are dealt from. Import a bank file (JSON),
+  pick 6 or 12 topics (or 🎲), and **Deal board**; questions already played
+  are skipped until you tick “reuse played” or **Forget played**. The host
+  sees each clue's source under the private answer; the bank editor shows
+  the supporting quote. The bank lives only in that browser's storage — it is
+  never part of this public repo or site (`*question-bank*.json` is
+  git-ignored). Bank file shape: `{ "questions": [{ "id", "topic", "level",
+  "question", "answer", "accept?", "source?", "evidence?", "streets?" }] }`.
+
 ### Live game setup (one time)
 
 1. [console.firebase.google.com](https://console.firebase.google.com) → Add

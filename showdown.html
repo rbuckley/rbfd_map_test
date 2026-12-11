@@ -24,6 +24,7 @@
     <button class="sd-btn" id="sdLiveBtn" title="Live game: TV display + phone buzzers">📡<span class="lbl"> Go live</span></button>
     <button class="sd-btn" id="sdPlayBtn" hidden title="Play">▶<span class="lbl"> Play</span></button>
     <button class="sd-btn" id="sdEditBtn" title="Edit questions">✎<span class="lbl"> Edit questions</span></button>
+    <button class="sd-btn" id="sdBankBtn" title="Question bank: deal a board from your questions">📚<span class="lbl"> Bank</span></button>
     <button class="sd-btn" id="sdTeamsBtn" title="Teams">👥<span class="lbl"> Teams</span></button>
     <button class="sd-btn" id="sdNewGameBtn" title="New game">↺<span class="lbl"> New game</span></button>
     <button class="sd-btn" id="sdFullBtn" title="Full screen (F)">⛶</button>
@@ -122,6 +123,63 @@
 
   <!-- Display: scan-to-join code -->
   <div class="sd-join-qr" id="sdJoinQr" hidden></div>
+
+  <!-- Question bank dialog -->
+  <div class="sd-modal" id="sdBank" hidden>
+    <div class="sd-card sd-bank">
+      <div class="sd-ed-row"><h2>📚 Question bank</h2><span class="sd-spacer"></span><button class="sd-btn primary" id="sdBankClose">Close</button></div>
+      <p class="sd-hint" id="sdBankSummary"></p>
+      <div class="sd-ed-row">
+        <label class="sd-btn">⤒ Import bank file<input id="sdBankImport" type="file" accept="application/json,.json" hidden></label>
+        <button class="sd-btn" id="sdBankExport">⤓ Export</button>
+        <button class="sd-btn" id="sdBankAddBoard" title="Copy the current board's questions into the bank">＋ Current board</button>
+        <button class="sd-btn" id="sdBankResetPlayed">Forget played</button>
+        <button class="sd-btn" id="sdBankClear">Clear bank</button>
+      </div>
+      <p class="sd-hint">The bank stays on this device only — it is never uploaded to the website. Live games only send each clue as it's played.</p>
+
+      <h3>Deal a board</h3>
+      <div class="sd-ed-row">
+        <label class="sd-ed-inline">Title <input id="sdBankTitle" type="text" value="RBFD Showdown"></label>
+        <label class="sd-ed-inline">Rounds <select id="sdBankRounds"><option value="1">1 (6 topics)</option><option value="2" selected>2 (12 topics)</option></select></label>
+        <label class="sd-ed-inline"><input type="checkbox" id="sdBankIncPlayed"> reuse played questions</label>
+      </div>
+      <div class="sd-ed-row">
+        <button class="sd-btn" id="sdBankRandom">🎲 Pick topics</button>
+        <button class="sd-btn" id="sdBankNone">Clear picks</button>
+        <span class="sd-hint" id="sdBankPicked"></span>
+        <span class="sd-spacer"></span>
+        <button class="sd-btn primary" id="sdBankDeal">Deal board</button>
+      </div>
+      <div class="sd-bank-topics" id="sdBankTopics"></div>
+
+      <h3>Questions</h3>
+      <div class="sd-ed-row">
+        <select id="sdBankFilter"></select>
+        <input type="text" id="sdBankSearch" placeholder="Search questions, answers, sources">
+        <button class="sd-btn" id="sdBankNew">＋ New</button>
+      </div>
+      <div class="sd-bank-form" id="sdBankForm" hidden>
+        <div class="sd-ed-row">
+          <label class="sd-ed-inline">Topic <input type="text" id="sdBqTopic" list="sdBankTopicList"></label>
+          <label class="sd-ed-inline">Level <select id="sdBqLevel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        </div>
+        <label>Question<textarea id="sdBqQ" rows="2"></textarea></label>
+        <label>Answer<textarea id="sdBqA" rows="2"></textarea></label>
+        <label>Also accept<input type="text" id="sdBqAccept"></label>
+        <label>Source<input type="text" id="sdBqSource"></label>
+        <label>Evidence (quote from the source)<textarea id="sdBqEvidence" rows="2"></textarea></label>
+        <div class="sd-ed-row">
+          <button class="sd-btn" id="sdBqDelete">🗑 Delete</button>
+          <span class="sd-spacer"></span>
+          <button class="sd-btn" id="sdBqCancel">Cancel</button>
+          <button class="sd-btn primary" id="sdBqSave">Save</button>
+        </div>
+      </div>
+      <datalist id="sdBankTopicList"></datalist>
+      <div class="sd-bank-list" id="sdBankList"></div>
+    </div>
+  </div>
 
   <!-- Teams dialog -->
   <div class="sd-modal" id="sdTeams" hidden>

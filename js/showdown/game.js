@@ -64,13 +64,16 @@ export function normalizeBoard(raw) {
           if (src.district === 'd1' || src.district === 'd2' || (typeof src.district === 'string' && src.district)) clue.district = src.district;
           if (src.dailyDouble) clue.dailyDouble = true;
           if (src.note) clue.note = String(src.note);
+          if (src.source) clue.source = String(src.source);
           return clue;
         }),
       };
     }),
   }));
   if (!rounds.length) rounds.push(blankRound('Round 1'));
-  return { version: 1, title: String(raw.title || 'Street Showdown'), rounds };
+  const out = { version: 1, title: String(raw.title || 'Street Showdown'), rounds };
+  if (raw.fromBank) out.fromBank = true;     // dealt from the question bank: closed clues count as played
+  return out;
 }
 
 export function findClue(board, clueId) {

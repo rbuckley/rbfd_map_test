@@ -34,6 +34,7 @@ leaks between tests.
 | `blocks.test.mjs` | Blocks Locate (hit/miss) + Identify (same-street choices) |
 | `export-import.test.mjs` | Export-all backs up built-in edits; empty-state message |
 | `showdown-engine.test.mjs` | Showdown reducer (open/judge/close/reopen/cancel, daily double, rounds, teams, buzzers), live payloads leak no answers, shipped board's streets exist on the maps |
+| `showdown-bank.test.mjs` | Question bank: normalise/merge, topic stats, dealing (level fallback, played skipped, daily doubles, no sources in the live board), bank dialog import/deal/edit |
 | `showdown-ui.test.mjs` | Showdown page: board, keyboard scoring, answer maps, daily double, editor save/preview/reset |
 | `smoke.test.mjs` | boots the real shipped D1 (`data/d1/*`), rotation persists, no errors |
 

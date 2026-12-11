@@ -75,6 +75,7 @@ export async function bootApp(opts = {}) {
   if (opts.renames) localStorage.setItem(K + 'renames', JSON.stringify(opts.renames));
   if (opts.rotations) localStorage.setItem(K + 'rotations', JSON.stringify(opts.rotations));
   for (const [id, st] of Object.entries(opts.progress || {})) localStorage.setItem(K + id, JSON.stringify(st));
+  for (const [k, v] of Object.entries(opts.storage || {})) localStorage.setItem(K + k, JSON.stringify(v));
 
   await import(pathToFileURL(resolve(ROOT, opts.entry || 'js/app.js')).href);
   await wait(opts.wait || 200);

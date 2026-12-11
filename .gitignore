@@ -1,3 +1,6 @@
 node_modules/
 *.log
 .DS_Store
+
+# Private question banks: never commit (the repo and site are public)
+*question-bank*.json

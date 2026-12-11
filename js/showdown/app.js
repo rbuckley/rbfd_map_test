@@ -7,6 +7,8 @@ import {
 } from './game.js';
 import { connectLive, liveAvailable, normalizeCode, checkProtocol } from './live.js';
 import { loadBoard, saveBoard, clearBoard, fetchDefaultBoard, loadGame, saveGame } from './store.js';
+import { initBankUi } from './bankUi.js';
+import { markPlayed } from './bank.js';
 import { loadStreetIndex, allStreetNames, renderAnswerMaps, unknownStreets } from './streetMaps.js';
 
 const $ = id => document.getElementById(id);
@@ -52,6 +54,8 @@ function dispatch(action) {
 // Every change of game state goes through here (host + local).
 function setGame(next) {
   const closed = game && game.current && !next.current;
+  // Bank boards: a clue that was played to the end (not put back) is spent.
+  if (closed && board.fromBank && next.used && next.used[game.current.clueId]) markPlayed(game.current.clueId);
   // The room's buzz list mirrors the game's: empty it when the clue closes or
   // the host's list is emptied (wrong answer / buzzers reopened), so a host
   // reload never replays stale buzzes. Cleared before the new state goes out.
@@ -208,7 +212,10 @@ function renderClue() {
   // Host's private copy of the answer (never on the shared screens).
   const hostAns = $('sdHostAnswer');
   hostAns.hidden = !(role === 'host' && scored && !state.revealed);
-  if (!hostAns.hidden) hostAns.textContent = `Answer (only you see this): ${clue.answer || (clue.streets || []).join(', ')}`;
+  if (!hostAns.hidden) {
+    hostAns.innerHTML = `Answer (only you see this): ${esc(clue.answer || (clue.streets || []).join(', '))}`
+      + (clue.source ? `<small class="sd-host-src">Source: ${esc(clue.source)}</small>` : '');
+  }
   renderBuzzes(scored ? state : null);
   $('sdReveal').innerHTML = state.revealed ? 'Hide answer <kbd>Space</kbd>' : 'Reveal answer <kbd>Space</kbd>';
   $('sdClueA').hidden = !state.revealed;
@@ -549,6 +556,18 @@ $('sdEditBtn').onclick = () => {
   render();
 };
 $('sdPlayBtn').onclick = () => { view = 'play'; editClueId = null; setGame(sanitizeGame(game)); };
+
+// --- question bank ------------------------------------------------------------------
+initBankUi({
+  getBoard: () => board,
+  onDeal(next) {
+    board = normalizeBoard(next);
+    saveBoard(board); boardEdited = true;
+    view = 'play'; editRound = 0; editClueId = null; preview = null;
+    publishBoard();
+    setGame(newGame(game.teams.map(t => t.name)));
+  },
+});
 
 // --- boot -------------------------------------------------------------------------
 async function main() {

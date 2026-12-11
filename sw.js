@@ -1,7 +1,7 @@
 // Service worker: offline support. Network first, so online clients always get
 // the current files; the cache is the offline fallback. Bump CACHE_VERSION when
 // files are added or removed so the precache list is refreshed.
-const CACHE_VERSION = 'rbfd-map-v56';
+const CACHE_VERSION = 'rbfd-map-v57';
 
 const CORE_ASSETS = [
   './',
@@ -31,6 +31,8 @@ const CORE_ASSETS = [
   './css/buzz.css',
   './js/showdown/buzz.js',
   './js/showdown/live.js',
+  './js/showdown/bank.js',
+  './js/showdown/bankUi.js',
   './js/showdown/firebase-config.js',
   './js/vendor/qrcode.js',
   './manifest.webmanifest',
