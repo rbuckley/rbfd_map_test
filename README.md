@@ -69,8 +69,9 @@ each team right/wrong.
   link** on an iPad or Mac and AirPlay-mirror *that* to the Apple TV; it shows
   the board, a room code and a join QR code — no controls, no answers until
   you reveal. Players scan the QR (`buzz.html`), enter a name, pick a team and
-  buzz. Buzzes are ordered by Firebase server time; the first un-judged team
-  is highlighted, and marking it wrong passes to the next. Reloading the host
+  buzz. Buzzes are ordered by Firebase server time; only the team that buzzed
+  first can be marked ✓/✗. A wrong answer locks the buzzers; tap **Open
+  buzzers** (`B`) to let the teams still in buzz again. Reloading the host
   phone reconnects to the room; End live game deletes it.
 
 ### Live game setup (one time)

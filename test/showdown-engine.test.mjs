@@ -122,6 +122,43 @@ R({ type: 'buzz', clueId: 'b1', teamId: tg, at: 600 });
 ok(s.current.buzzes.length === 0, 'no buzzing on a daily double');
 R({ type: 'cancel' });
 
+section('buzzer clues (live): only the team that buzzed is judged');
+s = G.newGame(['Red', 'Blue', 'Green']);
+{
+  const [r, b, g] = s.teams.map(t => t.id);
+  R({ type: 'open', clueId: 'a2', buzzers: true });
+  ok(s.current.buzzers && !s.current.locked, 'opened in buzzer mode');
+  R({ type: 'judge', teamId: r, result: 1 });
+  ok(s.teams[0].score === 0 && !s.current.results[r], 'nobody buzzed: no team can be judged');
+  R({ type: 'buzz', clueId: 'a2', teamId: b, player: 'Bo', at: 10 });
+  R({ type: 'buzz', clueId: 'a2', teamId: r, player: 'Al', at: 20 });
+  R({ type: 'judge', teamId: r, result: 1 });
+  ok(s.teams[0].score === 0, 'second in line cannot be judged');
+  R({ type: 'judge', teamId: b, result: -1 });
+  ok(s.teams[1].score === -200, 'team that buzzed first loses points');
+  ok(s.current.locked && !s.current.buzzes.length && G.buzzLeader(s) === null, 'wrong answer clears the queue and locks buzzers');
+  R({ type: 'buzz', clueId: 'a2', teamId: r, at: 30 });
+  ok(!s.current.buzzes.length, 'no buzzing while locked');
+  R({ type: 'judge', teamId: r, result: 1 });
+  ok(s.teams[0].score === 0, 'cannot judge while locked');
+  ok(G.teamsStillIn(s).map(t => t.id).join() === [r, g].join(), 'teams still in');
+  R({ type: 'openBuzzers' });
+  ok(!s.current.locked, 'host reopens buzzers');
+  R({ type: 'buzz', clueId: 'a2', teamId: b, at: 40 });
+  ok(!s.current.buzzes.length, 'team already wrong stays out');
+  R({ type: 'buzz', clueId: 'a2', teamId: g, at: 50 });
+  R({ type: 'buzz', clueId: 'a2', teamId: r, at: 45 });
+  ok(G.buzzLeader(s).teamId === r, 'fastest of the rest is up');
+  R({ type: 'judge', teamId: r, result: 1 });
+  ok(s.teams[0].score === 200 && s.teams[2].score === 0, 'only that team scores');
+  R({ type: 'judge', teamId: b, result: -1 });
+  ok(s.teams[1].score === 0 && !s.current.results[b], 'a marked team can still be un-marked (mis-tap fix)');
+  R({ type: 'cancel' });
+  R({ type: 'open', clueId: 'b1', buzzers: true });
+  ok(!s.current.buzzers, 'daily doubles are not buzzer clues');
+  R({ type: 'cancel' });
+}
+
 section('live payloads');
 const pub = G.publicBoard(board);
 const pubText = JSON.stringify(pub);

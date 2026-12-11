@@ -111,8 +111,8 @@ try {
   await p2.locator('#bzButton').dispatchEvent('pointerdown');
   await p2.waitForFunction(() => document.getElementById('bzMsg').textContent.includes("You're up"));
   await p1.locator('#bzButton').dispatchEvent('pointerdown');
-  await p1.waitForFunction(() => document.getElementById('bzMsg').textContent.includes('#2'));
-  ok(true, 'second team to buzz is told it is #2');
+  await p1.waitForFunction(() => document.getElementById('bzMsg').textContent.includes('beat you'));
+  ok(true, 'second team to buzz is told it was beaten');
   await tv.waitForFunction(() => document.querySelectorAll('.sd-buzz').length === 2);
   ok((await text(tv, '.sd-buzz.up')).includes('Team 2'), 'display: Team 2 is up');
   ok((await text(host, '.sd-buzz.up')).includes('Bo'), 'host sees who buzzed');
@@ -120,13 +120,22 @@ try {
   await shot(host, 'e2e-host-buzzed');
   await shot(p2, 'e2e-p2-up');
 
-  // Mark Team 2 wrong via its ✗ button.
   const team2Id = await host.evaluate(() => JSON.parse(localStorage.getItem('rbfd-map-test:showdown:game')).teams[1].id);
   const team1Id = await host.evaluate(() => JSON.parse(localStorage.getItem('rbfd-map-test:showdown:game')).teams[0].id);
+  ok(await host.locator(`.sd-mark[data-team="${team1Id}"]`).count() === 0, 'host can only judge the team that buzzed first');
   await host.click(`.sd-mark.wrong[data-team="${team2Id}"]`);
-  await p1.waitForFunction(() => document.getElementById('bzMsg').textContent.includes("You're up"));
-  ok(true, 'wrong answer passes to the next team');
+  await p1.waitForFunction(() => document.getElementById('bzMsg').textContent.includes('locked'));
+  ok(await p1.locator('#bzButton').isDisabled(), 'wrong answer locks the buzzers');
   ok((await text(p2, '#bzMsg')).includes('Locked out'), 'wrong team locked out');
+  await tv.locator('.sd-buzz-locked').waitFor();
+  ok(true, 'display shows buzzers locked');
+  await shot(host, 'e2e-host-locked');
+  await host.click('#sdOpenBuzzers');
+  await p1.waitForFunction(() => !document.getElementById('bzButton').disabled);
+  ok(await p2.locator('#bzButton').isDisabled(), 'reopened for teams still in only');
+  await p1.locator('#bzButton').dispatchEvent('pointerdown');
+  await p1.waitForFunction(() => document.getElementById('bzMsg').textContent.includes("You're up"));
+  ok(true, 'remaining team buzzes after reopen');
   await host.click(`.sd-mark.right[data-team="${team1Id}"]`);
   await host.click('#sdReveal');
   await tv.locator('#sdClueA:not([hidden])').waitFor();

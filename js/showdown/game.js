@@ -134,6 +134,9 @@ export function reduce(state, action, board) {
       const hit = findClue(board, action.clueId);
       if (s.current || !hit || !isPlayable(hit.clue) || s.used[action.clueId]) return state;
       s.current = { clueId: action.clueId, revealed: false, wager: null, wagerTeam: null, results: {}, buzzes: [] };
+      // Live games: only the team that buzzed first may be judged, and a wrong
+      // answer locks the buzzers until the host opens them again.
+      if (action.buzzers && !hit.clue.dailyDouble) { s.current.buzzers = true; s.current.locked = false; }
       return s;
     }
     case 'wager': {                       // daily double: who is playing it, for how much
@@ -153,9 +156,12 @@ export function reduce(state, action, board) {
       if (!team) return state;
       const stake = stakeFor(s, board);
       const prev = s.current.results[action.teamId] || 0;
+      // Buzzer clues: only the team that's up, or one already marked (to fix a mis-tap).
+      if (s.current.buzzers && !prev && !isUp(s.current, action.teamId)) return state;
       const next = prev === action.result ? 0 : action.result;
       team.score += (next - prev) * stake;
       if (next) s.current.results[action.teamId] = next; else delete s.current.results[action.teamId];
+      if (s.current.buzzers && next === -1 && !prev) { s.current.buzzes = []; s.current.locked = true; }
       return s;
     }
     case 'close': {                       // back to the board; the tile is spent
@@ -215,7 +221,7 @@ export function reduce(state, action, board) {
       // clue; no buzzing once the answer is up, on a daily double, or for a
       // team the host has already marked.
       const cur = s.current;
-      if (!cur || action.clueId !== cur.clueId || cur.revealed) return state;
+      if (!cur || action.clueId !== cur.clueId || cur.revealed || cur.locked) return state;
       const hit = findClue(board, cur.clueId);
       if (!hit || hit.clue.dailyDouble) return state;
       if (!s.teams.some(t => t.id === action.teamId)) return state;
@@ -225,9 +231,11 @@ export function reduce(state, action, board) {
       cur.buzzes.sort((a, b) => a.at - b.at);
       return s;
     }
-    case 'clearBuzzes':                   // host re-opens buzzing for everyone
+    case 'openBuzzers':                   // host re-opens buzzing for every team still in
+    case 'clearBuzzes':
       if (!s.current) return state;
       s.current.buzzes = [];
+      s.current.locked = false;
       return s;
     default:
       return state;
@@ -239,8 +247,15 @@ export function reduce(state, action, board) {
 // Who should answer now: the earliest buzz from a team the host hasn't marked yet.
 export function buzzLeader(state) {
   const cur = state && state.current;
-  if (!cur || !cur.buzzes) return null;
+  if (!cur || !cur.buzzes || cur.locked) return null;
   return cur.buzzes.find(b => !cur.results[b.teamId]) || null;
+}
+const isUp = (cur, teamId) => { const l = buzzLeader({ current: cur }); return !!l && l.teamId === teamId; };
+
+// Teams that may still buzz on the open clue (not yet marked).
+export function teamsStillIn(state) {
+  const cur = state && state.current;
+  return cur ? state.teams.filter(t => !cur.results[t.id]) : [];
 }
 
 // --- Live (multi-device) payloads ---------------------------------------------------

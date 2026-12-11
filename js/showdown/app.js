@@ -3,7 +3,7 @@
 import {
   reduce, newGame, clueValue, findClue, isPlayable, stakeFor, maxWager, roundComplete,
   normalizeBoard, blankCategory, blankRound, MAX_LEVEL,
-  buzzLeader, publicBoard, liveClue, mergeLiveBoard,
+  buzzLeader, teamsStillIn, publicBoard, liveClue, mergeLiveBoard,
 } from './game.js';
 import { connectLive, liveAvailable, normalizeCode } from './live.js';
 import { loadBoard, saveBoard, clearBoard, fetchDefaultBoard, loadGame, saveGame } from './store.js';
@@ -52,11 +52,16 @@ function dispatch(action) {
 // Every change of game state goes through here (host + local).
 function setGame(next) {
   const closed = game && game.current && !next.current;
+  // The room's buzz list mirrors the game's: empty it when the clue closes or
+  // the host's list is emptied (wrong answer / buzzers reopened), so a host
+  // reload never replays stale buzzes. Cleared before the new state goes out.
+  const emptied = !closed && next.current && game && game.current && game.current.clueId === next.current.clueId
+    && (game.current.buzzes || []).length && !(next.current.buzzes || []).length;
   game = next;
   saveGame(game);
   if (role === 'host' && live) {
+    if (closed || emptied) live.clearBuzzes(roomCode).catch(liveError);
     live.publishState(roomCode, game, liveClue(game, board)).catch(liveError);
-    if (closed) live.clearBuzzes(roomCode).catch(liveError);
   }
   render();
 }
@@ -132,7 +137,7 @@ function renderBoard() {
         if (window.confirm('Re-open this clue? Points awarded for it will be taken back.')) dispatch({ type: 'reopen', clueId: id });
         return;
       }
-      dispatch({ type: 'open', clueId: id });
+      dispatch({ type: 'open', clueId: id, buzzers: role === 'host' });
     };
   });
   const done = $('sdRoundDone');
@@ -220,8 +225,13 @@ function renderClue() {
 
   if (scored) {
     const onlyTeam = clue.dailyDouble ? state.wagerTeam : null;
-    $('sdJudge').innerHTML = game.teams
-      .filter(t => !onlyTeam || t.id === onlyTeam)
+    const leader = buzzLeader(game);
+    // Buzzer clues: judge only the team that's up (plus any already marked, to fix a mis-tap).
+    const judgeable = t => state.buzzers ? (state.results[t.id] || (leader && leader.teamId === t.id)) : (!onlyTeam || t.id === onlyTeam);
+    const shown = game.teams.filter(judgeable);
+    const waiting = state.buzzers && !leader && !state.revealed
+      ? `<span class="sd-hint">${state.locked ? 'Buzzers locked' : 'Waiting for a buzz…'}</span>` : '';
+    $('sdJudge').innerHTML = waiting + shown
       .map(t => {
         const r = state.results[t.id] || 0;
         return `<span class="sd-judge-team"><span>${esc(t.name)}</span>
@@ -236,16 +246,23 @@ function renderClue() {
 function renderBuzzes(cur) {
   const el = $('sdBuzzes');
   const list = cur && cur.buzzes ? cur.buzzes : [];
-  el.hidden = !list.length;
-  if (!list.length) { el.innerHTML = ''; return; }
-  const leader = buzzLeader(game);
   const team = id => (game.teams.find(t => t.id === id) || {}).name || '?';
-  el.innerHTML = list.map((b, i) => {
+  // Teams already marked wrong stay listed (struck out) after the queue is cleared.
+  const out = cur && cur.buzzers ? Object.keys(cur.results).filter(id => cur.results[id] === -1 && !list.some(b => b.teamId === id)) : [];
+  const locked = !!(cur && cur.buzzers && cur.locked && !cur.revealed && teamsStillIn(game).length);
+  el.hidden = !list.length && !out.length && !locked;
+  if (el.hidden) { el.innerHTML = ''; return; }
+  const leader = buzzLeader(game);
+  el.innerHTML = out.map(id => `<span class="sd-buzz out">${esc(team(id))}</span>`).join('') + list.map((b, i) => {
     const r = cur.results[b.teamId];
     const cls = r === -1 ? 'out' : r === 1 ? 'won' : leader === b ? 'up' : '';
     return `<span class="sd-buzz ${cls}"><b>${i + 1}</b> ${esc(team(b.teamId))}${b.player ? ` <small>${esc(b.player)}</small>` : ''}</span>`;
-  }).join('') + (role === 'host' ? `<button class="sd-mini" id="sdClearBuzzes" title="Clear the buzz list so every team can buzz again">Reset buzzers</button>` : '');
-  if (role === 'host') $('sdClearBuzzes').onclick = () => dispatch({ type: 'clearBuzzes' });
+  }).join('') + (locked
+    ? (role === 'host'
+      ? `<button class="sd-btn primary" id="sdOpenBuzzers" title="Let every team that's still in buzz again">Open buzzers <kbd>B</kbd></button>`
+      : `<span class="sd-buzz-locked">Buzzers locked</span>`)
+    : '');
+  if (locked && role === 'host') $('sdOpenBuzzers').onclick = () => dispatch({ type: 'openBuzzers' });
 }
 
 function renderWager() {
@@ -301,6 +318,7 @@ document.addEventListener('keydown', e => {
   if (!a || $('sdTeams').hidden === false) return;
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('sdReveal').hidden) toggleReveal(); return; }
   if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); closeClue(); return; }
+  if ((e.key === 'b' || e.key === 'B') && a.scored && game.current.locked) { dispatch({ type: 'openBuzzers' }); return; }
   const m = /^Digit([1-9])$/.exec(e.code);
   if (m && a.scored && !$('sdJudge').hidden) {
     const team = game.teams[+m[1] - 1];

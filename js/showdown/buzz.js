@@ -101,11 +101,17 @@ function render() {
       msg = 'Locked out on this one'; state = 'out';
     } else if (cur.revealed) {
       msg = 'Answer is up';
+    } else if (cur.locked) {
+      msg = 'Buzzers locked — get ready';
+      pending = null;
     } else if (mine >= 0) {
       const b = cur.buzzes[mine];
       const by = b.player && b.player !== me.name ? ` (${b.player})` : '';
       if (leader && leader.teamId === team.id) { msg = `You're up — answer!${by}`; state = 'up'; }
-      else msg = `Your team is #${mine + 1} in line${by}`;
+      else {
+        const up = leader && game.teams.find(t => t.id === leader.teamId);
+        msg = cur.buzzers && up ? `${up.name} beat you to it — wait` : `Your team is #${mine + 1} in line${by}`;
+      }
       pending = null;
     } else if (pending === cur.clueId) {
       msg = 'Buzzed…'; state = 'up';

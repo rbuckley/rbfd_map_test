@@ -44,6 +44,8 @@ export function hydrateGame(g) {
     if (g.current.wager === undefined) g.current.wager = null;
     if (g.current.wagerTeam === undefined) g.current.wagerTeam = null;
     g.current.revealed = !!g.current.revealed;
+    g.current.buzzers = !!g.current.buzzers;
+    g.current.locked = !!g.current.locked;
   }
   return g;
 }
