@@ -1,6 +1,7 @@
-// Service worker: cache-first offline support. Bump CACHE_VERSION whenever the
-// app shell or map data changes so clients pull fresh files.
-const CACHE_VERSION = 'rbfd-map-v55';
+// Service worker: offline support. Network first, so online clients always get
+// the current files; the cache is the offline fallback. Bump CACHE_VERSION when
+// files are added or removed so the precache list is refreshed.
+const CACHE_VERSION = 'rbfd-map-v56';
 
 const CORE_ASSETS = [
   './',
@@ -56,17 +57,22 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const sameOrigin = new URL(event.request.url).origin === self.location.origin;
+  if (!sameOrigin) return;            // e.g. the Firebase SDK: straight to the network
+  // Network first, cache as the offline fallback: online, every load gets the
+  // current code (live games need the host, TV and phones on the same version).
+  // `no-cache` revalidates with the server (a cheap 304 when unchanged), so
+  // GitHub Pages' 10-minute browser caching can't serve stale code either.
+  const req = event.request.mode === 'navigate'
+    ? new Request(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : new Request(event.request, { cache: 'no-cache' });
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(resp => {
-        // Cache successful same-origin responses for next time.
-        if (resp.ok && new URL(event.request.url).origin === self.location.origin) {
-          const clone = resp.clone();
-          caches.open(CACHE_VERSION).then(c => c.put(event.request, clone));
-        }
-        return resp;
-      }).catch(() => cached);
-    })
+    fetch(req).then(resp => {
+      if (resp.ok) {
+        const clone = resp.clone();
+        caches.open(CACHE_VERSION).then(c => c.put(event.request, clone));
+      }
+      return resp;
+    }).catch(() => caches.match(event.request).then(cached => cached || Response.error()))
   );
 });

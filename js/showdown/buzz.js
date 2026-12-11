@@ -1,6 +1,6 @@
 // Player buzzer: join a live room, pick a team, buzz in. Reads the host's
 // published state and writes only its own player record and buzzes.
-import { connectLive, liveAvailable, normalizeCode } from './live.js';
+import { connectLive, liveAvailable, normalizeCode, checkProtocol } from './live.js';
 import { findClue, clueValue, buzzLeader, solved } from './game.js';
 
 const $ = id => document.getElementById(id);
@@ -48,7 +48,12 @@ async function join() {
   saveMe();
   history.replaceState(null, '', `?room=${code}${new URLSearchParams(location.search).has('emu') ? '&emu' : ''}`);
   live.watchBoard(code, b => { pub = b; render(); });
-  live.watchState(code, s => { st = s; render(); });
+  live.watchState(code, s => {
+    const stale = s && checkProtocol(s.v);
+    if (stale) { status(stale); $('bzButton').disabled = true; st = null; return; }
+    status('');
+    st = s; render();
+  });
   live.watchRoomGone(code, () => { status('The host ended this game.'); $('bzButton').disabled = true; });
   await live.setPlayer(code, { name: me.name, teamId: myTeamId() || '' });
   render();
@@ -136,8 +141,18 @@ $('bzButton').addEventListener('pointerdown', async e => {
   pending = cur.clueId;
   navigator.vibrate?.(60);
   render();
+  const clueId = cur.clueId;
+  // If the host didn't count it (e.g. the buzzers locked as we tapped), don't
+  // leave the phone stuck on "Buzzed…".
+  setTimeout(() => {
+    const c = st && st.game && st.game.current;
+    if (pending !== clueId) return;
+    if (c && c.clueId === clueId && (c.buzzes || []).some(b => b.teamId === myTeamId())) return;
+    pending = null;
+    render();
+  }, 3000);
   try {
-    await live.buzz(code, { teamId: myTeamId(), player: me.name, clueId: cur.clueId });
+    await live.buzz(code, { teamId: myTeamId(), player: me.name, clueId });
   } catch (err) {
     pending = null;
     status(`Buzz didn't go through: ${err.message}`);

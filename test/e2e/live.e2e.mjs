@@ -130,6 +130,24 @@ try {
   await tv.locator('.sd-buzz-locked').waitFor();
   ok(true, 'display shows buzzers locked');
   await shot(host, 'e2e-host-locked');
+  // The reported bug: a phone that thinks the buzzers are open while the host
+  // has them locked. Fake it by flipping only the published copy; the host's
+  // own state stays locked, so it ignores the buzz.
+  await host.evaluate(async code => {
+    const { connectLive } = await import('/js/showdown/live.js');
+    await (await connectLive())._write(`rooms/${code}/state/game/current/locked`, false);
+  }, code);
+  await p1.waitForFunction(() => !document.getElementById('bzButton').disabled);
+  await p1.locator('#bzButton').dispatchEvent('pointerdown');
+  ok((await text(p1, '#bzMsg')).includes('Buzzed'), 'phone shows its buzz as pending');
+  ok((await host.locator('.sd-buzz:not(.out)').count()) === 0, 'host (locked) does not count it');
+  await p1.waitForFunction(() => !document.getElementById('bzMsg').textContent.includes('Buzzed'), null, { timeout: 6000 });
+  ok(true, 'an uncounted buzz resets after a few seconds instead of sticking on "Buzzed…"');
+  await host.evaluate(async code => {   // put the published copy back in step
+    const { connectLive } = await import('/js/showdown/live.js');
+    await (await connectLive())._write(`rooms/${code}/state/game/current/locked`, true);
+  }, code);
+  await p1.waitForFunction(() => document.getElementById('bzMsg').textContent.includes('locked'));
   await host.click('#sdOpenBuzzers');
   await p1.waitForFunction(() => !document.getElementById('bzButton').disabled);
   ok(await p2.locator('#bzButton').isDisabled(), 'reopened for teams still in only');
@@ -165,6 +183,24 @@ try {
   ok(await denied(p1, `rooms/${code}/buzzes/fake`, { uid: 'someone-else', teamId: 't', clueId: 'c', at: 1 }), 'buzz must be your own uid and server time');
   ok(await denied(p1, 'rooms/QQQQ', { hostUid: 'someone-else' }), "can't create a room on someone else's behalf");
   ok(await denied(p1, 'rooms/bad!', { hostUid: 'x' }), 'room codes must be 4 letters');
+
+  section('version skew');
+  const asHost = (path, value) => host.evaluate(async ([path, value]) => {
+    const { connectLive } = await import('/js/showdown/live.js');
+    await (await connectLive())._write(path, value);
+  }, [path, value]);
+  const p1Loads = [];
+  p1.on('load', () => p1Loads.push(Date.now()));
+  await asHost(`rooms/${code}/state/v`, 99);
+  await p1.waitForFunction(() => document.getElementById('bzStatus').textContent.includes('out of date'), null, { timeout: 15000 });
+  ok(p1Loads.length >= 1, 'buzzer on older code than the room reloads itself');
+  ok(await p1.locator('#bzButton').isDisabled(), 'still-stale buzzer is disabled with a message');
+  await asHost(`rooms/${code}/state/v`, 1);
+  await p2.waitForFunction(() => document.getElementById('bzStatus').textContent.includes('host should reload'));
+  ok(true, 'buzzer on newer code than the host says the host must reload');
+  await asHost(`rooms/${code}/state/v`, 2);
+  await p2.waitForFunction(() => document.getElementById('bzStatus').hidden);
+  ok(true, 'versions match again: buzzer recovers');
 
   section('host reload');
   await host.reload();

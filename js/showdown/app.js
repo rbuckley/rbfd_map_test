@@ -5,7 +5,7 @@ import {
   normalizeBoard, blankCategory, blankRound, MAX_LEVEL,
   buzzLeader, teamsStillIn, solved, publicBoard, liveClue, mergeLiveBoard,
 } from './game.js';
-import { connectLive, liveAvailable, normalizeCode } from './live.js';
+import { connectLive, liveAvailable, normalizeCode, checkProtocol } from './live.js';
 import { loadBoard, saveBoard, clearBoard, fetchDefaultBoard, loadGame, saveGame } from './store.js';
 import { loadStreetIndex, allStreetNames, renderAnswerMaps, unknownStreets } from './streetMaps.js';
 
@@ -692,7 +692,11 @@ async function startDisplay() {
     live = await connectLive();
     if (!(await live.roomInfo(roomCode))) { showStatus(`Room ${roomCode} doesn't exist (or has ended).`, 'warn'); return; }
     live.watchBoard(roomCode, b => { publicBoardCache = b; show(); });
-    live.watchState(roomCode, st => { latest = st; show(); });
+    live.watchState(roomCode, st => {
+      const stale = st && checkProtocol(st.v);
+      if (stale) { showStatus(esc(stale), 'warn'); return; }
+      latest = st; show();
+    });
     live.watchPlayers(roomCode, p => { players = p; if (game) renderScores(); });
     live.watchRoomGone(roomCode, () => showStatus('The host ended this game.', 'warn'));
   } catch (err) {

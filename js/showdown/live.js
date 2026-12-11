@@ -14,6 +14,10 @@
 import { firebaseConfig } from './firebase-config.js';
 import { normalizeBoard } from './game.js';
 
+// Bump when the room's data or its rules of play change, so phones and TVs
+// still running older code reload instead of misreading the room.
+export const LIVE_PROTOCOL = 2;
+
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   // no I/O: easy to read off a TV
 
@@ -89,7 +93,7 @@ async function doConnect() {
         const code = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
         if ((await D.get(r(`${room(code)}/hostUid`))).exists()) continue;
         try {
-          await D.set(r(room(code)), { hostUid: uid, createdAt: D.serverTimestamp(), board, state: { game, clue: clue || null } });
+          await D.set(r(room(code)), { hostUid: uid, createdAt: D.serverTimestamp(), board, state: { game, clue: clue || null, v: LIVE_PROTOCOL } });
           return code;
         } catch { /* taken in the meantime: try another code */ }
       }
@@ -102,7 +106,7 @@ async function doConnect() {
     },
 
     publishBoard: (code, board) => D.set(r(`${room(code)}/board`), board),
-    publishState: (code, game, clue) => D.set(r(`${room(code)}/state`), { game, clue: clue || null }),
+    publishState: (code, game, clue) => D.set(r(`${room(code)}/state`), { game, clue: clue || null, v: LIVE_PROTOCOL }),
     clearBuzzes: code => D.remove(r(`${room(code)}/buzzes`)),
     endRoom: code => D.remove(r(room(code))),
 
@@ -112,7 +116,7 @@ async function doConnect() {
     watchState(code, cb) {
       return D.onValue(r(`${room(code)}/state`), s => {
         const v = s.val();
-        cb(v ? { game: hydrateGame(v.game), clue: v.clue || null } : null);
+        cb(v ? { game: hydrateGame(v.game), clue: v.clue || null, v: Number(v.v) || 1 } : null);
       });
     },
     watchRoomGone(code, cb) {
@@ -132,4 +136,19 @@ async function doConnect() {
     // Raw access for tests of the security rules.
     _write: (path, value) => D.set(r(path), value),
   };
+}
+
+// Called by the display and the buzzer with each state from the room. Returns
+// a message to show if versions differ (or null). A newer host means this page
+// is stale: reload once to pick up the new code.
+export function checkProtocol(v) {
+  if (v === LIVE_PROTOCOL) return null;
+  if (v > LIVE_PROTOCOL) {
+    const key = `rbfd-map-test:showdown:reloaded-for-v${v}`;
+    let tried = false;
+    try { tried = sessionStorage.getItem(key); sessionStorage.setItem(key, '1'); } catch { /* ignore */ }
+    if (!tried) { location.reload(); return 'Updating…'; }
+    return 'This page is out of date — close it and open the link again.';
+  }
+  return 'The host is running an older version — the host should reload their page.';
 }
