@@ -156,8 +156,8 @@ export function reduce(state, action, board) {
       if (!team) return state;
       const stake = stakeFor(s, board);
       const prev = s.current.results[action.teamId] || 0;
-      // Buzzer clues: only the team that's up, or one already marked (to fix a mis-tap).
-      if (s.current.buzzers && !prev && !isUp(s.current, action.teamId)) return state;
+      // Buzzer clues: only the team that's up, once — no undo, no other team.
+      if (s.current.buzzers && !isUp(s.current, action.teamId)) return state;
       const next = prev === action.result ? 0 : action.result;
       team.score += (next - prev) * stake;
       if (next) s.current.results[action.teamId] = next; else delete s.current.results[action.teamId];
@@ -221,7 +221,7 @@ export function reduce(state, action, board) {
       // clue; no buzzing once the answer is up, on a daily double, or for a
       // team the host has already marked.
       const cur = s.current;
-      if (!cur || action.clueId !== cur.clueId || cur.revealed || cur.locked) return state;
+      if (!cur || action.clueId !== cur.clueId || cur.revealed || cur.locked || solved(cur)) return state;
       const hit = findClue(board, cur.clueId);
       if (!hit || hit.clue.dailyDouble) return state;
       if (!s.teams.some(t => t.id === action.teamId)) return state;
@@ -233,7 +233,7 @@ export function reduce(state, action, board) {
     }
     case 'openBuzzers':                   // host re-opens buzzing for every team still in
     case 'clearBuzzes':
-      if (!s.current) return state;
+      if (!s.current || solved(s.current)) return state;
       s.current.buzzes = [];
       s.current.locked = false;
       return s;
@@ -247,9 +247,11 @@ export function reduce(state, action, board) {
 // Who should answer now: the earliest buzz from a team the host hasn't marked yet.
 export function buzzLeader(state) {
   const cur = state && state.current;
-  if (!cur || !cur.buzzes || cur.locked) return null;
+  if (!cur || !cur.buzzes || cur.locked || solved(cur)) return null;
   return cur.buzzes.find(b => !cur.results[b.teamId]) || null;
 }
+// A buzzer clue is over once a team gets it right.
+export const solved = cur => !!(cur && cur.buzzers && Object.values(cur.results || {}).includes(1));
 const isUp = (cur, teamId) => { const l = buzzLeader({ current: cur }); return !!l && l.teamId === teamId; };
 
 // Teams that may still buzz on the open clue (not yet marked).

@@ -1,7 +1,7 @@
 // Player buzzer: join a live room, pick a team, buzz in. Reads the host's
 // published state and writes only its own player record and buzzes.
 import { connectLive, liveAvailable, normalizeCode } from './live.js';
-import { findClue, clueValue, buzzLeader } from './game.js';
+import { findClue, clueValue, buzzLeader, solved } from './game.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -99,6 +99,9 @@ function render() {
       msg = 'Correct! 🎉'; state = 'won';
     } else if (result === -1) {
       msg = 'Locked out on this one'; state = 'out';
+    } else if (solved(cur)) {
+      const w = game.teams.find(t => cur.results[t.id] === 1);
+      msg = `${w ? w.name : 'Another team'} got it`;
     } else if (cur.revealed) {
       msg = 'Answer is up';
     } else if (cur.locked) {

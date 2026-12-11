@@ -3,7 +3,7 @@
 import {
   reduce, newGame, clueValue, findClue, isPlayable, stakeFor, maxWager, roundComplete,
   normalizeBoard, blankCategory, blankRound, MAX_LEVEL,
-  buzzLeader, teamsStillIn, publicBoard, liveClue, mergeLiveBoard,
+  buzzLeader, teamsStillIn, solved, publicBoard, liveClue, mergeLiveBoard,
 } from './game.js';
 import { connectLive, liveAvailable, normalizeCode } from './live.js';
 import { loadBoard, saveBoard, clearBoard, fetchDefaultBoard, loadGame, saveGame } from './store.js';
@@ -226,11 +226,12 @@ function renderClue() {
   if (scored) {
     const onlyTeam = clue.dailyDouble ? state.wagerTeam : null;
     const leader = buzzLeader(game);
-    // Buzzer clues: judge only the team that's up (plus any already marked, to fix a mis-tap).
-    const judgeable = t => state.buzzers ? (state.results[t.id] || (leader && leader.teamId === t.id)) : (!onlyTeam || t.id === onlyTeam);
+    // Buzzer clues: only the team that's up can be judged.
+    const judgeable = t => state.buzzers ? !!leader && leader.teamId === t.id : (!onlyTeam || t.id === onlyTeam);
     const shown = game.teams.filter(judgeable);
-    const waiting = state.buzzers && !leader && !state.revealed
-      ? `<span class="sd-hint">${state.locked ? 'Buzzers locked' : 'Waiting for a buzz…'}</span>` : '';
+    const winner = solved(state) && game.teams.find(t => state.results[t.id] === 1);
+    const waiting = !state.buzzers || leader ? ''
+      : `<span class="sd-hint">${winner ? `${esc(winner.name)} got it` : state.revealed ? '' : state.locked ? 'Buzzers locked' : 'Waiting for a buzz…'}</span>`;
     $('sdJudge').innerHTML = waiting + shown
       .map(t => {
         const r = state.results[t.id] || 0;
@@ -249,7 +250,7 @@ function renderBuzzes(cur) {
   const team = id => (game.teams.find(t => t.id === id) || {}).name || '?';
   // Teams already marked wrong stay listed (struck out) after the queue is cleared.
   const out = cur && cur.buzzers ? Object.keys(cur.results).filter(id => cur.results[id] === -1 && !list.some(b => b.teamId === id)) : [];
-  const locked = !!(cur && cur.buzzers && cur.locked && !cur.revealed && teamsStillIn(game).length);
+  const locked = !!(cur && cur.buzzers && cur.locked && !cur.revealed && !solved(cur) && teamsStillIn(game).length);
   el.hidden = !list.length && !out.length && !locked;
   if (el.hidden) { el.innerHTML = ''; return; }
   const leader = buzzLeader(game);

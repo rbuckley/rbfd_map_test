@@ -70,7 +70,8 @@ each team right/wrong.
   the board, a room code and a join QR code — no controls, no answers until
   you reveal. Players scan the QR (`buzz.html`), enter a name, pick a team and
   buzz. Buzzes are ordered by Firebase server time; only the team that buzzed
-  first can be marked ✓/✗. A wrong answer locks the buzzers; tap **Open
+  first can be marked ✓/✗, once (no undo; fix mistakes by clicking a score).
+  A right answer ends buzzing on that clue. A wrong answer locks the buzzers; tap **Open
   buzzers** (`B`) to let the teams still in buzz again. Reloading the host
   phone reconnects to the room; End live game deletes it.
 

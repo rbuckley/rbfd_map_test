@@ -137,6 +137,10 @@ try {
   await p1.waitForFunction(() => document.getElementById('bzMsg').textContent.includes("You're up"));
   ok(true, 'remaining team buzzes after reopen');
   await host.click(`.sd-mark.right[data-team="${team1Id}"]`);
+  await host.waitForFunction(() => document.querySelectorAll('.sd-mark').length === 0);
+  ok(true, 'no ✓/✗ left once a team gets it right (no undo, no second team)');
+  await p2.waitForFunction(() => document.getElementById('bzMsg').textContent.includes('Locked out'));
+  ok((await text(p1, '#bzMsg')).includes('Correct'), 'winning team told it is correct');
   await host.click('#sdReveal');
   await tv.locator('#sdClueA:not([hidden])').waitFor();
   ok((await text(tv, '#sdClueAText')).includes('Sunset Court'), 'display shows the answer on reveal');
